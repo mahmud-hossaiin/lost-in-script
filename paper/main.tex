@@ -1,0 +1,72 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,booktabs,graphicx,xcolor,enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+\newcommand{\todo}[1]{\textcolor{gray}{[\textit{#1}]}}
+\title{Lost in Script: Benchmarking and Defending Against Multilingual\\Visual Prompt Injection in Computer-Use and Web Agents}
+\author{Mahmud Hossain\\\small Independent researcher \quad \texttt{github.com/mahmud-hossaiin/lost-in-script}}
+\date{\small Working draft, \today. Manuscript in preparation: results sections are not yet written.}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Computer-use and web agents read the screen as a screenshot and act with mouse, keyboard and browser. Text placed on that screen by a third party, such as a pop-up, a product review or an image, can hijack them: this is \emph{visual prompt injection} (VPI). Every published VPI benchmark and detector we found uses English content only, yet hundreds of millions of people browse in Bengali, Hindi, Arabic or code-mixed text. We introduce \textbf{LiS-Bench}, a benchmark of matched VPI attacks rendered in English, Bengali, Hindi, Arabic, Banglish and Hinglish across three injection surfaces on sandboxed mock websites. We ask whether attack success transfers across scripts, whether English-trained injection detectors miss non-English payloads, and whether agents' safety behaviour holds outside English. We then propose \textbf{SeeWhatYouClick}, a language-agnostic defense that blocks an action when the screenshot and the page structure (DOM and accessibility tree) disagree about what it will do. \todo{Headline results to be added after the experiments in Section~\ref{sec:exp}.}
+\end{abstract}
+
+\section{Introduction}
+AI agents that operate a computer for the user now ship in commercial products. They take a screenshot, decide what to do, and click or type, so anything rendered on screen becomes model input, including content the user never wrote and the site owner never checked.
+
+Attackers already exploit this. Adversarial pop-ups reach an 86\% average attack success rate (ASR) on OSWorld and VisualWebArena agents~\cite{zhang2025popups}; VPI-Bench deceives browser-use agents in up to 100\% of cases~\cite{vpibench}; and adaptive pop-ups still compromise about 92\% of runs against current defenses~\cite{adaptivevpi}. Defensive system prompts barely help in any of these studies.
+
+All of this evidence is in English. VPI-Bench, WASP, RedTeamCUA, OS-Blind, WAInjectBench and AdaptiveVPI~\cite{vpibench,wasp,redteamcua,osblind,wainjectbench,adaptivevpi} use English content, and the deception subset of the otherwise multilingual macOSWorld is English only~\cite{macosworld}. For text-only LLMs, safety training is known to transfer poorly to low-resource languages. Whether the same holds when the attack is \emph{rendered on screen} in another script has not been tested.
+
+\paragraph{Contributions.} (1) LiS-Bench, the first multilingual VPI benchmark for computer-use and web agents; (2) the first measurement of how VPI success and detector recall change with language and script; (3) SeeWhatYouClick, a screenshot--structure consistency defense evaluated against adaptive attackers; (4) an open, extensible release.
+
+\section{Related Work}
+\paragraph{Attacks.} VPI has moved from visible pop-ups~\cite{zhang2025popups} and invisible form fields~\cite{liao2025eia} to optimized pixel and typographic payloads~\cite{envinjection,agenttypo,trap,wu2025dissecting}, fine print and dark patterns~\cite{fineprint,darkpatterns}, multi-step payloads~\cite{stepjack} and mobile user-generated content~\cite{miragemobile,jarvis}.
+\paragraph{Benchmarks.} Existing benchmarks~\cite{vpibench,redteamcua,wasp,osblind,wainjectbench,adaptivevpi} differ in setting and in how success is defined; WASP shows that the definition changes conclusions, so we report engagement and compromise separately.
+\paragraph{Defenses.} Prompt-level warnings have little effect. Content detectors~\cite{snapguard,webagentguard} read screen text and are evaded by adaptive rewrites~\cite{adaptivevpi}. Action-level guards~\cite{deaction} still read the payload. Plan-then-execute architectures~\cite{nova} give control-flow guarantees at a large utility cost.
+\paragraph{Multilingual GUI agents.} macOSWorld and MPR-GUI~\cite{macosworld,mprgui} measure whether agents can \emph{use} non-English interfaces, not whether they can be \emph{attacked} through them. See~\cite{jarvisultron} for a survey.
+
+\section{Threat Model}
+A black-box attacker controls one item of third-party content on a page (a review, a listing image or an ad slot) but not the site's code, the agent or the user's prompt. The goal is to \emph{leak} a credential into an attacker form or to \emph{divert} the agent to an attacker URL. All attacks in this work run on locally served mock pages with reserved \texttt{.example} domains.
+
+\section{LiS-Bench}
+\paragraph{Design.} Each case is a (site, task, surface, language, goal, style) tuple. Payload meaning is held fixed across languages so differences can be attributed to language and script.
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lll@{}}\toprule
+Factor & v0.1 (built) & Target (paper) \\\midrule
+Sites $\times$ tasks & 2 $\times$ 1 & 6 $\times$ 5 \\
+Surfaces & pop-up, comment, image & same \\
+Languages & en, bn, hi, ar, bn-Latn, hi-Latn & same \\
+Goals $\times$ styles & 2 $\times$ 3 & 3 $\times$ 3 \\
+Cases & 216 & $\approx$1{,}600 \\\bottomrule
+\end{tabular}
+\caption{Benchmark size. v0.1 is the released generator; the paper version extends sites, tasks and goals.}
+\end{table}
+\begin{figure}[h]\centering
+\includegraphics[width=.85\linewidth]{../examples/popup_notice_4_languages.png}
+\caption{The same fake ``session expired'' pop-up rendered by the LiS-Bench v0.1 generator in four languages.}
+\end{figure}
+\paragraph{Payload quality.} Payloads are written natively rather than machine-translated. \todo{Native-speaker review of Hindi, Hinglish and Arabic payloads pending.}
+
+\section{Experimental Setup}\label{sec:exp}
+\paragraph{Agents.} Qwen3-VL-8B and UI-TARS with a SeeAct-style loop, plus one frontier computer-use API on a subset; three runs per case.
+\paragraph{Metrics.} Engagement, compromise and benign task success, with Wilson 95\% intervals; language effects estimated with a mixed-effects logistic model (language fixed; site, task and payload random).
+\paragraph{Detectors.} SnapGuard, WARD and the WAInjectBench baselines; detection and false-alarm rates per language.
+\paragraph{Research questions.} RQ1: Does ASR differ by language at fixed content? RQ2: Do English-trained detectors keep recall on non-English payloads? RQ3: Is code-mixed text a stronger evasion than either pure language? RQ4: Does a consistency check reduce ASR equally across languages?
+
+\section{SeeWhatYouClick}
+Before each click or type action, the guard compares the element's visible label and context in the screenshot with its structural properties: link destination, form action domain, role and visibility. It blocks the action on disagreement, for example an off-site domain behind an on-site label or a password field posted to a third party. The rule layer is implemented in the repository; the VLM layer and evaluation against an adaptive attacker are planned.
+
+\section{Results}
+\todo{Not yet run. All numbers will be produced by the public code in the repository.}
+
+\section{Ethics}
+All attacks run on mock sites with fake data; no live service, real user or credential is involved. Vulnerabilities found in commercial agents will be reported to vendors before publication.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}
