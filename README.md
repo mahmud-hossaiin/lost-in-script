@@ -4,7 +4,7 @@
 
 ![status](https://img.shields.io/badge/status-paper%20in%20progress-orange) ![stage](https://img.shields.io/badge/stage-benchmark%20v0.1-blue) ![license](https://img.shields.io/badge/license-MIT-green)
 
-Mahmud Hossain · Manuscript in preparation, started December 2026 · [Draft paper (PDF)](paper/lost-in-script-draft.pdf) · [Research proposal](PROPOSAL.md)
+Mahmud Hossain · Manuscript in preparation, started December 2026 · [Draft paper (PDF)](paper/lost-in-script-draft.pdf) · [Research proposal](PROPOSAL.md) · [Two-month research plan](docs/RESEARCH_PLAN.md)
 
 > **This is ongoing research.** The literature review, research questions, threat model and benchmark generator are done. No agent or detector results have been run yet, and none are reported here. Every number in the final paper will come from code in this repository.
 
@@ -41,6 +41,7 @@ To find out whether computer-use and web agents, and the detectors that guard th
 | Step | Status |
 | --- | --- |
 | Literature review (40+ papers, 2024 to 2026) and gap analysis | Done |
+| Positioning against text-based multilingual jailbreak and injection work; language x channel design | Done ([research plan](docs/RESEARCH_PLAN.md)) |
 | Research questions, threat model, benchmark design | Done |
 | Paper draft: abstract, introduction, related work, method | Drafted |
 | Benchmark generator v0.1: 2 sites, 3 surfaces, 6 language conditions, 216 cases | Built |
