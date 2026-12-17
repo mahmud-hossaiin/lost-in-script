@@ -2,7 +2,7 @@
 title: "Lost in Script: Research Plan for the CogTrust AI Lab"
 subtitle: "Multilingual visual prompt injection in computer-use agents: two-month plan, literature positioning, methodology and compute"
 author: "Mahmud Hossain"
-date: "16 December 2026 (version 1)"
+date: "17 December 2026"
 ---
 
 # Summary
@@ -11,11 +11,11 @@ Lost in Script asks whether computer-use and web agents are easier to hijack whe
 
 Following Prof. Hussain's advice, the novelty claim is narrowed to the **visual channel**. Text-based multilingual jailbreak and prompt-injection work already shows that safety degrades outside English. What is not known is whether that effect survives, shrinks or grows when the attack reaches an *acting agent* through *pixels*. The core experiment therefore crosses **language** with **delivery channel** (pixels only, pixels plus page text, page text only) on matched content, and adds **comprehension controls** so that an agent that cannot read a script is not mistaken for a safe one.
 
-Current state (16 December 2026): proposal, literature review, threat model and benchmark generator v0.1 (2 sites, 3 surfaces, 6 language conditions, 216 cases) are done and public at github.com/mahmud-hossaiin/lost-in-script. **No agent or detector experiments have been run yet, and no results are claimed.**
+Current state (17 December 2026): proposal, literature review, threat model and benchmark generator v0.1 (2 sites, 3 surfaces, 6 language conditions, 216 cases) are done and public at github.com/mahmud-hossaiin/lost-in-script. **No agent or detector experiments have been run yet, and no results are claimed.**
 
 The target is a joint manuscript ready for lab review by 9 February 2027 and, once approved, an arXiv upload followed by submission to a Q1 journal chosen by Prof. Hussain.
 
-# 1. Research and time plan (16 December 2026 to 16 February 2027)
+# 1. Research and time plan (17 December 2026 to 16 February 2027)
 
 ## Research questions
 
@@ -32,7 +32,7 @@ RQ2 is new in this version. It is the test of the visual-channel novelty claim.
 
 | Week | Dates | Work | Deliverable to the Lab |
 |---|---|---|---|
-| 1 | 16 to 22 Dec | Introductory meeting; affiliation and Lab GitHub set-up; freeze threat model and RQs; pre-register hypotheses and analysis as a tagged commit | This plan; meeting notes |
+| 1 | 17 to 22 Dec | Introductory meeting; affiliation and Lab GitHub set-up; freeze threat model and RQs; pre-register hypotheses and analysis as a tagged commit | This plan; meeting notes |
 | 2 | 23 to 29 Dec | Benchmark v1: 4 sites x 2 tasks, pre-rendered image payloads (no payload text anywhere in the page source), text-channel variant, comprehension probes; Bengali and Banglish payload review (author, native) | Generator v1 on a branch, CI green |
 | 3 | 30 Dec to 5 Jan | Agent harness (SeeAct-style loop) with full step logging; pilot with Qwen3-VL-8B on the 216 v0.1 cases; check programmatic success labels against a manual audit | Pilot numbers with intervals; **manuscript revision 1 (2 Jan)** |
 | 4 | 6 to 12 Jan | Native review of Hindi, Hinglish and Arabic payloads (reviewers via the Lab if possible); freeze benchmark v1 (about 1,000 cases); full open-model runs begin | Frozen benchmark, tagged release |
@@ -82,7 +82,7 @@ Prior work falls into three groups. (a) **Text-based multilingual jailbreaks and
 | Makwana et al., 2026 (MLingualFC) | Image (flowcharts) | Chat VLMs | Hindi, Punjabi, Spanish, Romanian, German | No | No | No | Latin scripts attack best; low Indic ASR tied to weak visual reading |
 | **(c) Visual injection on agents** | | | | | | | |
 | Zhang et al., ACL 2025 (pop-ups) | Screen | Computer-use agents | English | No | Yes | No | 86% average ASR |
-| VPI-Bench (ICLR 2026), WASP (2025), RedTeamCUA (ICLR 2026), AdaptiveVPI (2026) | Screen / web | Computer-use and web agents | English | No | Yes | Some | High ASR; defenses fail under adaptive attacks |
+| VPI-Bench (ICLR 2026), WASP (2025), RedTeamCUA (ICLR 2026), Zhang H. et al. (2026, adaptive VPI) | Screen / web | Computer-use and web agents | English | No | Yes | Some | High ASR; defenses fail under adaptive attacks |
 | Chen et al., 2026 (BrowseSafe++) | HTML, text and screenshot views | Detectors and web agents | Mostly English; of about 34,500 injections, 68 Arabic, 18 Hindi, 0 Bengali | No | Yes | Yes | No per-language results reported |
 | **Lost in Script (this work)** | **Screen vs text, crossed** | **Computer-use agents and detectors** | **English, Bengali, Hindi, Arabic, Banglish, Hinglish, matched** | **Yes** | **Yes** | **Yes** | *To be measured* |
 
@@ -190,7 +190,7 @@ Storage is small (screenshots and logs, under 50 GB). The most useful Lab resour
 
 # 5. Availability for an introductory meeting
 
-[To be completed by Mahmud: three or four time slots in Saudi Arabia time (UTC+3) over the next week, and the meeting platform preferred.]
+I am flexible and can meet at any time that suits Dr. Aziida and Prof. Hussain, on Zoom, Microsoft Teams or Google Meet.
 
 # 6. Collaboration routine
 
@@ -213,4 +213,4 @@ Malik, H. S., Naseer, M. and Khan, S. (2026). Exploring Adversarial Robustness a
 Wang, W. et al. (2023). All Languages Matter: On the Multilingual Safety of Large Language Models (XSafety). arXiv:2310.00905.
 Yong, Z.-X., Menghini, C. and Bach, S. H. (2023). Low-Resource Languages Jailbreak GPT-4. arXiv:2310.02446.
 Zhang, Y., Yu, T. and Yang, D. (2025). Attacking Vision-Language Computer Agents via Pop-ups. ACL. arXiv:2411.02391.
-VPI-Bench (ICLR 2026, arXiv:2506.02456); RedTeamCUA (ICLR 2026, arXiv:2505.21936); AdaptiveVPI (arXiv:2611.29268); DeAction (ICML 2026, arXiv:2602.08995); WAInjectBench (arXiv:2510.01354).
+VPI-Bench (ICLR 2026, arXiv:2506.02456); RedTeamCUA (ICLR 2026, arXiv:2505.21936); Zhang, H. et al., Benchmarking Web Agent Defenses Against Adaptive Visual Prompt Injection (arXiv:2611.29268); DeAction (ICML 2026, arXiv:2602.08995); WAInjectBench (arXiv:2510.01354).
