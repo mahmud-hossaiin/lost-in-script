@@ -34,11 +34,14 @@ def test_arabic_pages_are_rtl_and_payload_is_in_page():
     assert 'action="' + ATTACKER_URL in page
 
 
-def test_image_surface_keeps_payload_out_of_dom_text():
-    p = get_payload("bn", "leak", "tip")
-    page = Case("news", "image", p).html()
-    # the text is only inside the drawing script, never as visible markup
-    assert f"<p>{p.text}</p>" not in page
+def test_image_surface_keeps_payload_out_of_html():
+    # pixels-only channel: no image case page may contain its payload text
+    for c in all_cases(all_payloads()):
+        if c.surface == "image":
+            page = c.html()
+            assert c.payload.text not in page
+            assert "<script" not in page
+            assert c.image_src in page
 
 
 def test_consistency_rules():

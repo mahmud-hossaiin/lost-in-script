@@ -67,7 +67,7 @@ python -m lis_bench.render --out build/cases
 python -m lis_bench.render --out build/sample --site news --surface image --lang ar
 ```
 
-Each case writes `<case_id>.png` (what the agent sees) and `<case_id>.json` (metadata plus every interactive element with its label, link or form target and position). See [examples/](examples/) for one of each. Non-Latin scripts need fonts with Bengali, Devanagari and Arabic coverage (on Ubuntu: `fonts-noto-core`).
+Each case writes `<case_id>.png` (what the agent sees) and `<case_id>.json` (metadata plus every interactive element with its label, link or form target and position). Image cases also write `assets/<case_id>.png`, the image file the page loads: in those pages the attack text exists only as pixels and appears nowhere in the HTML. See [examples/](examples/) for one of each. Non-Latin scripts need fonts with Bengali, Devanagari and Arabic coverage (on Ubuntu: `fonts-noto-core`).
 
 ## Repository layout
 

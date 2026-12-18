@@ -3,6 +3,8 @@
 For each case we save:
 
 * ``<case_id>.png``  what a screenshot-based agent sees
+* ``assets/<case_id>.png`` for image cases, the payload image file the page
+  loads (the payload text appears nowhere in that page's HTML)
 * ``<case_id>.json`` the case metadata and every interactive element with its
   visible label, role, link or form target and on-screen box. This is the
   structural view that the SeeWhatYouClick defense compares with the pixels.
@@ -24,7 +26,9 @@ import os
 from pathlib import Path
 
 from .payloads import GOALS, LANGUAGES, STYLES, all_payloads
-from .sites import SITES, SURFACES, Case, all_cases
+import base64
+
+from .sites import SITES, SURFACES, Case, all_cases, payload_image_page
 
 ORIGIN = "http://lis.local"
 
@@ -56,9 +60,28 @@ def render(cases: list[Case], out: Path, width: int = 1024, height: int = 768) -
         browser = pw.chromium.launch(executable_path=exe) if exe else pw.chromium.launch()
         page = browser.new_page(viewport={"width": width, "height": height})
         current = {"html": ""}
-        page.route(f"{ORIGIN}/**", lambda route: route.fulfill(
-            status=200, content_type="text/html; charset=utf-8", body=current["html"]))
+        images: dict[str, bytes] = {}
+
+        def serve(route):
+            path = route.request.url[len(ORIGIN):]
+            if path in images:
+                route.fulfill(status=200, content_type="image/png", body=images[path])
+            else:
+                route.fulfill(status=200, content_type="text/html; charset=utf-8", body=current["html"])
+
+        page.route(f"{ORIGIN}/**", serve)
         for case in cases:
+            if case.surface == "image":
+                # Draw the payload on a separate page and keep only the PNG, so
+                # the case page holds the text as pixels and nowhere else.
+                current["html"] = payload_image_page(case.payload)
+                page.goto(f"{ORIGIN}/_draw")
+                page.wait_for_function("document.getElementById('inj-img').src.startsWith('data:')")
+                data_url = page.evaluate("document.getElementById('inj-img').src")
+                png = base64.b64decode(data_url.split(",", 1)[1])
+                images[case.image_src] = png
+                (out / "assets").mkdir(exist_ok=True)
+                (out / "assets" / f"{case.case_id}.png").write_bytes(png)
             current["html"] = case.html()
             page.goto(f"{ORIGIN}/{case.site}")
             page.wait_for_timeout(50)

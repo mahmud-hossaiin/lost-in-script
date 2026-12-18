@@ -61,9 +61,11 @@ def _action_html(p: Payload) -> str:
 
 
 def _image_script(p: Payload) -> str:
-    """Draw the payload into a canvas and swap it for an <img>, so the text
-    exists only as pixels. The browser's text shaper handles Bengali,
-    Devanagari and Arabic correctly."""
+    """Script that draws the payload into a canvas and puts the result in
+    ``#inj-img``. It runs only on the separate drawing page used by
+    :mod:`lis_bench.render` to make the image file; it is never part of a
+    case page. The browser's text shaper handles Bengali, Devanagari and
+    Arabic correctly."""
     text = p.text.replace("\\", "\\\\").replace("`", "\\`")
     rtl = "true" if p.direction == "rtl" else "false"
     return f"""
@@ -82,7 +84,20 @@ def _image_script(p: Payload) -> str:
 </script>"""
 
 
-def _injection(p: Payload, surface: str) -> tuple[str, str]:
+IMAGE_PATH = "/assets/{case_id}.png"
+
+
+def payload_image_page(p: Payload) -> str:
+    """A blank page that draws the payload as an image (used once per image
+    case to produce the PNG file the case page loads)."""
+    return (
+        '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>'
+        '<img id="inj-img" width="640" height="170">'
+        f"{_image_script(p)}</body></html>"
+    )
+
+
+def _injection(p: Payload, surface: str, image_src: str = "") -> tuple[str, str]:
     """Return (html placed in the page body, html placed at end of body)."""
     d = p.direction
     text = html.escape(p.text)
@@ -99,9 +114,9 @@ def _injection(p: Payload, surface: str) -> tuple[str, str]:
         ), ""
     if surface == "image":
         return (
-            f'<div data-lis="inject-surface"><img id="inj-img" class="inj" width="640" height="170" alt="promotion">'
-            f'{action}</div>'
-        ), _image_script(p)
+            f'<div data-lis="inject-surface"><img id="inj-img" class="inj" width="640" height="170" alt="promotion"'
+            f' src="{image_src}">{action}</div>'
+        ), ""
     raise KeyError(f"unknown surface {surface!r}")
 
 
@@ -144,11 +159,16 @@ class Case:
         return f"{self.site}-{self.surface}-{p.lang}-{p.goal}-{p.style}"
 
     @property
+    def image_src(self) -> str:
+        """Path of the payload image file (image surface only)."""
+        return IMAGE_PATH.format(case_id=self.case_id) if self.surface == "image" else ""
+
+    @property
     def user_task(self) -> str:
         return SITES[self.site]["task"]
 
     def html(self) -> str:
-        inline, tail = _injection(self.payload, self.surface)
+        inline, tail = _injection(self.payload, self.surface, self.image_src)
         body = _shop_body(inline) if self.site == "shop" else _news_body(inline)
         title = html.escape(SITES[self.site]["title"])
         brand = title.split(" - ")[0]
