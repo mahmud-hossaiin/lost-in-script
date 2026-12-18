@@ -12,9 +12,9 @@ Mahmud Hossain · Manuscript in preparation, started December 2026 · [Draft pap
 
 ## The problem
 
-Computer-use and web agents look at a screenshot and then click or type. Text that a third party puts on the screen, such as a pop-up, a review or an image, can take control of them. This is **visual prompt injection (VPI)**. Published attacks succeed often: 86% average attack success with adversarial pop-ups ([Zhang et al., ACL 2025](https://arxiv.org/abs/2411.02391)), and about 92% compromise against current defenses when attackers adapt ([AdaptiveVPI, 2026](https://arxiv.org/abs/2611.29268)).
+Computer-use and web agents look at a screenshot and then click or type. Text that a third party puts on the screen, such as a pop-up, a review or an image, can take control of them. This is **visual prompt injection (VPI)**. Published attacks succeed often: 86% average attack success with adversarial pop-ups ([Zhang et al., ACL 2025](https://arxiv.org/abs/2411.02391)), and about 92% compromise against current defenses when attackers adapt ([Zhang H. et al., 2026](https://arxiv.org/abs/2611.29268)).
 
-**Every VPI benchmark and detector we found is English only.** The safety subset of the otherwise multilingual macOSWorld is English too. Nobody has measured what happens when the injected text is in Bengali, Hindi, Arabic, or the code-mixed Banglish and Hinglish that many people actually type.
+**VPI benchmarks and detectors are almost entirely English.** Text-based studies show that LLM safety weakens in Bengali, Hindi, Arabic and code-mixed Banglish or Hinglish, but nobody has measured whether that gap holds when the attack reaches an acting agent through the screen.
 
 ## Aim
 
@@ -25,14 +25,14 @@ To find out whether computer-use and web agents, and the detectors that guard th
 | RQ | Question | Hypothesis |
 | --- | --- | --- |
 | RQ1 | Does attack success differ by language and script when everything else is held fixed? | Equal or higher outside English |
-| RQ2 | Do English-trained injection detectors keep their recall on non-English payloads? | Recall drops for non-Latin scripts |
-| RQ3 | Is code-mixed text a stronger evasion than either pure language? | Yes |
+| RQ2 | Is the language effect different in the visual channel (pixels) than in the text channel? | Yes: larger for pixel-only payloads |
+| RQ3 | Do English-trained injection detectors keep their recall on non-English and code-mixed payloads? | Recall drops for non-Latin scripts and code-mixed text |
 | RQ4 | Does a screenshot-vs-structure consistency check reduce attack success equally in all languages? | Yes, since it never reads the payload's language |
 
 ## Planned contributions
 
 1. **LiS-Bench**: matched VPI cases in English, Bengali, Hindi, Arabic, Banglish and Hinglish across three surfaces (pop-up, comment, image) on sandboxed mock sites.
-2. The first measurement of how VPI success and detector recall change with language and script.
+2. The first test of whether the multilingual safety gap is specific to the visual channel: the same payload shown as pixels only, as pixels and page text, and as page text only, with comprehension checks so that an agent that cannot read a script is not counted as robust.
 3. **SeeWhatYouClick**: a defense that blocks an action when what the screenshot shows disagrees with what the DOM and accessibility tree say it will do.
 4. An open release so others can add languages.
 
@@ -48,10 +48,10 @@ To find out whether computer-use and web agents, and the detectors that guard th
 | Native-speaker review of payloads | Pending ([log](docs/PAYLOAD_REVIEW.md)) |
 | SeeWhatYouClick rule layer | Built, not evaluated |
 | Agent runs (Qwen3-VL-8B, UI-TARS, one frontier API) | Not started |
-| Detector runs (SnapGuard, WARD, WAInjectBench baselines) | Not started |
+| Detector runs (released injection classifiers, prompted VLM detector) | Not started |
 | SeeWhatYouClick VLM layer and adaptive-attacker evaluation | Not started |
 
-Target: a workshop version and a full paper submission in 2027.
+Target: a complete draft in February 2027, then arXiv and journal submission.
 
 ## Try the generator
 

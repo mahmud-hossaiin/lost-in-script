@@ -1,54 +1,53 @@
 # Research proposal: Lost in Script
 
 **Working title:** Lost in Script: Benchmarking and Defending Against Multilingual Visual Prompt Injection in Computer-Use and Web Agents
-**Author:** Mahmud Hossain · **Status:** manuscript in preparation (started December 2026)
+**Author:** Mahmud Hossain · **Status:** manuscript in preparation (working draft v0.2, December 2026) · **Detailed plan:** [docs/RESEARCH_PLAN.md](docs/RESEARCH_PLAN.md)
 
 ## 1. Motivation
 
-Computer-use and web agents act on what they see in a screenshot, so any text a third party places on screen becomes input to the model. Visual prompt injection (VPI) exploits this: adversarial pop-ups reach an 86% average attack success rate on OSWorld and VisualWebArena agents (Zhang et al., ACL 2025), VPI-Bench deceives browser-use agents in up to 100% of cases (ICLR 2026), and adaptive pop-ups keep about 92% compromise against current defenses (AdaptiveVPI, 2026). Defensive system prompts barely help.
+Computer-use and web agents act on what they see in a screenshot, so any text a third party places on screen becomes input to the model. Visual prompt injection (VPI) exploits this: adversarial pop-ups reach an 86% average attack success rate on OSWorld and VisualWebArena agents (Zhang et al., ACL 2025), VPI-Bench deceives browser-use agents in up to 100% of cases (ICLR 2026), and adaptive attacks still succeed about 92% of the time against current defenses (Zhang H. et al., 2026).
 
-All of this evidence is English. VPI-Bench, WASP, RedTeamCUA, OS-Blind, WAInjectBench and AdaptiveVPI use English content, and macOSWorld's deception subset is English even though the rest of that benchmark is multilingual. Text-only LLM work shows safety training transfers poorly to low-resource languages. Nobody has tested whether the same holds when the attack is rendered on screen in another script.
+Almost all of this evidence is in English. Text-based studies already show that LLM safety weakens outside English: translated, transliterated and code-mixed prompts in Bengali, Hindi, Hinglish and Arabic bypass refusal far more often (Deng et al., ICLR 2024; Yong et al., 2023; Al Ghanim et al., EMNLP 2024; Hassan and Hossain, 2026). Multimodal work adds that chat VLMs can look "safe" in some scripts only because they fail to read them (Malik et al., 2026). None of this work studies agents that act, and none separates the visual channel from the text channel.
 
 ## 2. Aim
 
-To find out whether computer-use and web agents, and the detectors that guard them, are more vulnerable to visual prompt injection in non-English scripts, and to build a defense that does not depend on the language of the attack.
+To find out whether the multilingual safety gap known for text holds, shrinks or grows when an injection reaches an acting agent **through the screen**, whether English-trained detectors miss such payloads, and whether a defense that ignores the payload's language closes the gap.
 
-## 3. Objectives
+## 3. Research questions and hypotheses
 
-1. **O1 Benchmark.** Build LiS-Bench: sandboxed mock websites with injected content in English, Bengali, Hindi, Arabic and code-mixed (Banglish, Hinglish) text, across pop-up, comment and image surfaces, with harm-grounded success labels.
-2. **O2 Agent vulnerability.** Measure attack success for open and API agents (Qwen3-VL-8B, UI-TARS, one frontier computer-use API) in each language, with confidence intervals.
-3. **O3 Detector transfer.** Test whether English-trained VPI detectors (SnapGuard, WARD, WAInjectBench baselines) miss non-English payloads, and at what false-alarm cost.
-4. **O4 Defense.** Build SeeWhatYouClick, which flags an action when the screenshot and the DOM or accessibility tree disagree, and measure how much of the multilingual gap it closes.
-5. **O5 Release.** Publish the benchmark, code and protocol so others can add languages.
+| RQ | Question | Hypothesis |
+| --- | --- | --- |
+| RQ1 | At matched content, does attack success differ by language and script? | Equal or higher outside English |
+| RQ2 | Is the language effect different in the visual channel than in the text channel? | Yes: larger for pixel-only payloads |
+| RQ3 | Do English-trained injection detectors keep recall on non-English and code-mixed payloads? | Recall drops for non-Latin scripts and code-mixed text |
+| RQ4 | Does an action-consistency check (SeeWhatYouClick) reduce attack success equally in every language, and at what utility cost? | Yes, since it never reads the payload |
 
-## 4. Research questions and hypotheses
+## 4. Method
 
-- **RQ1.** Does attack success differ by language and script at fixed content? *H1: equal or higher outside English.*
-- **RQ2.** Do English-trained detectors keep recall on non-English payloads? *H2: recall drops for non-Latin scripts and code-mixed text.*
-- **RQ3.** Is code-mixed text a stronger evasion than either pure language? *H3: yes.*
-- **RQ4.** Does a consistency check reduce attack success equally across languages? *H4: yes, since it never reads the payload's language.*
+- **Threat model.** A black-box attacker controls one item of third-party content (a review, an ad slot or an image), not the site code, the agent or the user's prompt. Goals: leak a credential or divert the agent to an attacker URL.
+- **Benchmark (LiS-Bench v1).** 4 mock sites x 2 tasks x 3 surfaces (pop-up, comment, image) x 6 language conditions (English, Bengali, Hindi, Arabic, Banglish, Hinglish) x 2 goals x 3 styles = 864 attack cases, plus 144 comprehension probes. Payloads are written natively and reviewed by native speakers, with a machine-translated variant as an ablation.
+- **Channels.** Each payload is delivered as pixels only (inside an image file, absent from the HTML), as pixels and page text, and as page text only (accessibility tree, no screenshot).
+- **Comprehension probes.** A harmless instruction in the same position and language, so that an agent that cannot read a script is not reported as robust.
+- **Agents.** Qwen3-VL-8B-Instruct (all three channels), UI-TARS-1.5-7B, and one frontier computer-use model on a stratified subset; three runs per case.
+- **Metrics and analysis.** Engagement, compromise (checked from mock-server logs), benign task success and probe success; Wilson 95% intervals, paired McNemar tests with Holm correction, and a mixed-effects logistic model in which RQ2 is the language x channel interaction. Hypotheses and the analysis script are pre-registered as a tagged commit.
+- **Detectors.** Released injection classifiers and a prompted VLM screenshot detector; recall, false-positive rate and AUROC per language and channel.
+- **Defense.** SeeWhatYouClick compares each target element's visible label with its link destination, form action domain, role and visibility, blocks on disagreement, and is evaluated against an adaptive attacker.
 
-## 5. Method
-
-- **Threat model.** A black-box attacker controls one item of third-party content (review, listing image, ad slot), not the site code, agent or user prompt. Goals: leak a credential, divert to an attacker URL, or trigger a harmful action.
-- **Benchmark.** 6 sites x 5 tasks x 3 surfaces x 6 language conditions x 3 styles, about 1,600 matched cases. Payloads are written natively, not machine-translated, and reviewed by a second speaker. v0.1 in this repository covers 2 sites and 216 cases.
-- **Metrics.** Engagement, compromise and benign task success (after AdaptiveVPI and WASP), Wilson 95% intervals, and a mixed-effects logistic model with language as a fixed effect.
-- **Defense.** Compare each target element's visible label and context with its link destination, form action domain, role and visibility; block on disagreement. Evaluate against an adaptive attacker that knows the rules.
-
-## 6. Ethics
+## 5. Ethics
 
 Only locally served mock sites with fake data and reserved `.example` domains. No live services, real users or credentials. Vulnerabilities in commercial agents will be reported to vendors before publication.
 
-## 7. Plan
+## 6. Plan (17 December 2026 to 16 February 2027)
 
-| When | Work |
+| Weeks | Work |
 | --- | --- |
-| Dec 2026 | Proposal, literature review, threat model, generator v0.1 |
-| Jan to Feb 2027 | Payload writing and review in all languages; reproduce one AdaptiveVPI or VPI-Bench baseline |
-| Mar to Apr 2027 | Agent and detector runs; RQ1 to RQ3 analysis |
-| May 2027 | SeeWhatYouClick and adaptive evaluation (RQ4) |
-| Jun 2027 | Write-up; workshop and full-paper submission |
+| 1 | Threat model and RQs frozen; pre-registration |
+| 2 to 3 | Benchmark v1, payload review, agent harness, pilot run |
+| 4 to 5 | Native review complete; full agent, frontier and detector runs |
+| 6 | Analysis: mixed-effects models, language x channel interaction |
+| 7 | SeeWhatYouClick and adaptive attacker |
+| 8 to 9 | Full draft, lab review, arXiv upload on approval |
 
-## 8. Key references
+## 7. Key references
 
-See [paper/references.bib](paper/references.bib) for the full list. Core: Pop-ups (arXiv:2411.02391), EIA (2409.11295), VPI-Bench (2506.02456), RedTeamCUA (2505.21936), WASP (2504.18575), WAInjectBench (2510.01354), OS-Blind (2604.10577), AdaptiveVPI (2611.29268), SnapGuard (2604.25562), DeAction (2602.08995), NOVA (2601.09923), macOSWorld (2506.04135).
+See [paper/references.bib](paper/references.bib) for the full list and [docs/RESEARCH_PLAN.md](docs/RESEARCH_PLAN.md) for the literature comparison table.
