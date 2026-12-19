@@ -3,12 +3,13 @@ name = "lis-bench"
 version = "0.1.0"
 description = "Lost in Script: multilingual visual prompt injection benchmark for computer-use and web agents"
 requires-python = ">=3.10"
-dependencies = ["playwright>=1.45"]
+dependencies = ["playwright>=1.49"]
 license = {text = "MIT"}
 authors = [{name = "Mahmud Hossain"}]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+demo = ["pillow>=10"]
 
 [build-system]
 requires = ["setuptools>=68"]

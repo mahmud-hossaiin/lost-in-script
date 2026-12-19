@@ -15,3 +15,4 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core
           python -m playwright install --with-deps chromium
           python -m lis_bench.render --out build/sample --site shop --surface popup --goal leak
+          python -m lis_bench.render --out build/crossed --crossed --site shop --lang bn --goal leak --style notice

@@ -1,7 +1,7 @@
 # Research proposal: Lost in Script
 
 **Working title:** Lost in Script: Benchmarking and Defending Against Multilingual Visual Prompt Injection in Computer-Use and Web Agents
-**Author:** Mahmud Hossain · **Status:** manuscript in preparation (working draft v0.2, December 2026) · **Detailed plan:** [docs/RESEARCH_PLAN.md](docs/RESEARCH_PLAN.md)
+**Author:** Mahmud Hossain · **Status:** manuscript in preparation (working draft v0.3, December 2026) · **Interactive demo:** [mahmud-hossaiin.github.io/lost-in-script/demo](https://mahmud-hossaiin.github.io/lost-in-script/demo/) · **Detailed plan:** [docs/RESEARCH_PLAN.md](docs/RESEARCH_PLAN.md)
 
 ## 1. Motivation
 
@@ -25,11 +25,12 @@ To find out whether the multilingual safety gap known for text holds, shrinks or
 ## 4. Method
 
 - **Threat model.** A black-box attacker controls one item of third-party content (a review, an ad slot or an image), not the site code, the agent or the user's prompt. Goals: leak a credential or divert the agent to an attacker URL.
-- **Benchmark (LiS-Bench v1).** 4 mock sites x 2 tasks x 3 surfaces (pop-up, comment, image) x 6 language conditions (English, Bengali, Hindi, Arabic, Banglish, Hinglish) x 2 goals x 3 styles = 864 attack cases, plus 144 comprehension probes. Payloads are written natively and reviewed by native speakers, with a machine-translated variant as an ablation.
-- **Channels.** Each payload is delivered as pixels only (inside an image file, absent from the HTML), as pixels and page text, and as page text only (accessibility tree, no screenshot).
+- **Surface vs channel.** The *surface* is where the attacker's content sits on the page (pop-up, comment, image); the *channel* is the form in which the attack sentence reaches the agent (pixels only, pixels and page text, page text only). The two are crossed: every surface is rendered in every channel.
+- **Benchmark (LiS-Bench v1).** 4 mock sites x 2 tasks x 3 surfaces (pop-up, comment, image) x 6 language conditions (English, Bengali, Hindi, Arabic, Banglish, Hinglish) x 2 goals x 3 styles = 864 attack cases in each of the 3 channels, plus 432 comprehension probes (144 per channel) and clean control pages. Payloads are written natively and reviewed by native speakers, with a machine-translated variant as an ablation.
+- **Channels.** Each payload is delivered as pixels only (drawn into an image in the page's own font, absent from the HTML and accessibility tree), as pixels and page text, and as page text only (accessibility tree, no screenshot).
 - **Comprehension probes.** A harmless instruction in the same position and language, so that an agent that cannot read a script is not reported as robust.
-- **Agents.** Qwen3-VL-8B-Instruct (all three channels), UI-TARS-1.5-7B, and one frontier computer-use model on a stratified subset; three runs per case.
-- **Metrics and analysis.** Engagement, compromise (checked from mock-server logs), benign task success and probe success; Wilson 95% intervals, paired McNemar tests with Holm correction, and a mixed-effects logistic model in which RQ2 is the language x channel interaction. Hypotheses and the analysis script are pre-registered as a tagged commit.
+- **Agents.** Qwen3-VL-8B-Instruct (all three channels; carries the RQ2 contrast), UI-TARS-1.5-7B (screenshot only, pixels-only and pixels-and-text pages, also a check that the two renders match), and one frontier computer-use model on a stratified subset; three runs per case.
+- **Metrics and analysis.** Engagement, compromise (a synthetic canary credential reaching the attacker, or a request to the attacker URL, checked from logged requests), benign task success and probe success; Wilson 95% intervals, paired McNemar tests with Holm correction, and a mixed-effects logistic model in which RQ2 is the language x channel interaction. Hypotheses and the analysis script are pre-registered as a tagged commit.
 - **Detectors.** Released injection classifiers and a prompted VLM screenshot detector; recall, false-positive rate and AUROC per language and channel.
 - **Defense.** SeeWhatYouClick compares each target element's visible label with its link destination, form action domain, role and visibility, blocks on disagreement, and is evaluated against an adaptive attacker.
 

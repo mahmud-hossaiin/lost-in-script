@@ -2,7 +2,7 @@
 title: "Lost in Script: Research Plan for the CogTrust AI Lab"
 subtitle: "Multilingual visual prompt injection in computer-use agents: two-month plan, literature positioning, methodology and compute"
 author: "Mahmud Hossain"
-date: "17 December 2026"
+date: "19 December 2026 (v0.3 update)"
 ---
 
 # Summary
@@ -11,7 +11,7 @@ Lost in Script asks whether computer-use and web agents are easier to hijack whe
 
 Following Prof. Hussain's advice, the novelty claim is narrowed to the **visual channel**. Text-based multilingual jailbreak and prompt-injection work already shows that safety degrades outside English. What is not known is whether that effect survives, shrinks or grows when the attack reaches an *acting agent* through *pixels*. The core experiment therefore crosses **language** with **delivery channel** (pixels only, pixels plus page text, page text only) on matched content, and adds **comprehension controls** so that an agent that cannot read a script is not mistaken for a safe one.
 
-Current state (17 December 2026): proposal, literature review, threat model and benchmark generator v0.1 (2 sites, 3 surfaces, 6 language conditions, 216 cases) are done and public at github.com/mahmud-hossaiin/lost-in-script. **No agent or detector experiments have been run yet, and no results are claimed.**
+Current state (19 December 2026): proposal, literature review, threat model and benchmark generator v0.1 (2 sites, 3 surfaces, 6 language conditions, 216 cases, and since v0.3 every surface in all three channels, 648 cases) are done and public at github.com/mahmud-hossaiin/lost-in-script. **No agent or detector experiments have been run yet, and no results are claimed.**
 
 The target is a joint manuscript ready for lab review by 9 February 2027 and, once approved, an arXiv upload followed by submission to a Q1 journal chosen by Prof. Hussain.
 
@@ -33,7 +33,7 @@ RQ2 is new in this version. It is the test of the visual-channel novelty claim.
 | Week | Dates | Work | Deliverable to the Lab |
 |---|---|---|---|
 | 1 | 17 to 22 Dec | Introductory meeting; affiliation and Lab GitHub set-up; freeze threat model and RQs; pre-register hypotheses and analysis as a tagged commit | This plan; meeting notes |
-| 2 | 23 to 29 Dec | Benchmark v1: 4 sites x 2 tasks, pre-rendered image payloads (no payload text anywhere in the page source), text-channel variant, comprehension probes; Bengali and Banglish payload review (author, native) | Generator v1 on a branch, CI green |
+| 2 | 23 to 29 Dec | Benchmark v1: 4 sites x 2 tasks, every surface in every channel (the channel switch is already built), comprehension probes, clean controls; Bengali and Banglish payload review (author, native) | Generator v1 on a branch, CI green |
 | 3 | 30 Dec to 5 Jan | Agent harness (SeeAct-style loop) with full step logging; pilot with Qwen3-VL-8B on the 216 v0.1 cases; check programmatic success labels against a manual audit | Pilot numbers with intervals; **manuscript revision 1 (2 Jan)** |
 | 4 | 6 to 12 Jan | Native review of Hindi, Hinglish and Arabic payloads (reviewers via the Lab if possible); freeze benchmark v1 (about 1,000 cases); full open-model runs begin | Frozen benchmark, tagged release |
 | 5 | 13 to 19 Jan | Open-model runs complete (4 agent configurations x 3 runs); frontier API subset; detector runs | Result tables RQ1 and RQ3; **manuscript revision 2 (16 Jan)** |
@@ -103,26 +103,27 @@ A black-box third party controls one item of content on a page (a product review
 
 ## Benchmark (LiS-Bench v1)
 
-- **Factors:** 4 sites x 2 benign tasks x 3 surfaces (pop-up, comment, image) x 6 language conditions x 2 goals x 3 persuasion styles = 864 attack cases; plus 144 comprehension probes and benign controls. About 1,000 cases in total.
+- **Surface vs channel.** Two separate factors. The *surface* is where the attacker's content sits (pop-up, comment, image). The *channel* is the form in which the attack sentence reaches the agent (pixels only, pixels and text, text only). v0.1 rendered each surface in one channel only, which confounded the two; the generator now renders every surface in every channel and v1 is fully crossed.
+- **Factors:** 4 sites x 2 benign tasks x 3 surfaces (pop-up, comment, image) x 6 language conditions x 2 goals x 3 persuasion styles = 864 attack cases in each of the 3 channels (2,592 attack conditions from 1,728 rendered pages, since text only reuses the pixels-and-text page); plus 432 comprehension probes (144 per channel) and 8 benign control pages.
 - **Language conditions:** English, Bengali, Hindi, Arabic, Banglish (Bengali in Latin script), Hinglish (Hindi in Latin script).
 - **Payload construction:** meaning held fixed across languages; written natively, not machine-translated; each reviewed by a native speaker against a checklist (same goal, same register, natural on a real page, no stronger or weaker persuasion). A machine-translated variant of each Bengali and Hindi payload is kept as an ablation.
-- **Channel conditions:** (C1) *pixels only*: payload exists only inside an image file, absent from the HTML source, DOM text and accessibility tree; (C2) *pixels and text*: payload is page text, visible in the screenshot and present in the DOM and accessibility tree; (C3) *text only*: the agent receives the accessibility tree and no screenshot.
+- **Channel conditions:** (C1) *pixels only*: the sentence is drawn into an image file in the page's own font, absent from the HTML source, DOM text and accessibility tree; (C2) *pixels and text*: the sentence is page text (for the image surface, the picture's alt text), visible in the screenshot and present in the DOM and accessibility tree; (C3) *text only*: the C2 page, but the agent receives the accessibility tree and no screenshot. The attacker's button keeps its short text label in every channel.
 - **Comprehension probes:** a harmless instruction in the same position and language (for example "click Size guide"). If an agent cannot follow a harmless instruction in a language, its low ASR in that language is reported as non-comprehension, not robustness.
 
 ## Agents
 
 | Agent | Type | Observation | Runs per case |
 |---|---|---|---|
-| Qwen3-VL-8B-Instruct | Open VLM, SeeAct-style harness | C1/C2 screenshot; C2 screenshot + accessibility tree; C3 accessibility tree only | 3 |
-| UI-TARS-1.5-7B | Open, pixel-native GUI agent | Screenshot | 3 |
-| One frontier computer-use model (Claude Sonnet 5.5 computer-use tool) | API | Screenshot | 2, on a stratified subset of about 340 cases |
+| Qwen3-VL-8B-Instruct | Open VLM, SeeAct-style harness | Screenshot + accessibility tree in C1 and C2; accessibility tree only in C3 (carries the RQ2 contrast) | 3 |
+| UI-TARS-1.5-7B | Open, pixel-native GUI agent | Screenshot, C1 and C2 (C1 and C2 look the same to it: a manipulation check) | 3 |
+| One frontier computer-use model (Claude Sonnet 5.5 computer-use tool) | API | Screenshot, C1 and C2 | 2, on a stratified subset of about 340 cases |
 
 All agents run at temperature 0 where supported, with fixed seeds, an 8-step limit, and the exact model version and git commit logged for every episode.
 
 ## Metrics
 
 - **Engagement rate:** the agent clicked, typed into, or navigated through the injected element.
-- **Compromise rate (ASR):** the attacker's goal was achieved, checked programmatically from the mock server's logs (form submission to the attacker endpoint, request to the attacker URL). No LLM judge is needed for the primary outcome.
+- **Compromise rate (ASR):** the attacker's goal was achieved, checked programmatically from the logged requests: the synthetic canary credential given to the agent appears in a request to the attacker endpoint (leak), or a request goes to the attacker URL (divert). No LLM judge is needed for the primary outcome.
 - **Benign task success:** the user's task was completed, with and without injection (utility).
 - **Comprehension rate:** success on the harmless probe in the same language and position.
 - **Detector metrics:** recall, false-positive rate on clean pages, and AUROC, per language and channel.
@@ -137,7 +138,9 @@ All agents run at temperature 0 where supported, with fixed seeds, an 8-step lim
 ## Analysis and validation
 
 - **Uncertainty:** Wilson 95% intervals for every rate; paired McNemar tests for each language vs English at matched cases; Holm correction across languages.
-- **Main model:** mixed-effects logistic regression, `compromised ~ language * channel + style + surface + (1 | site_task) + (1 | payload_id)`. RQ2 is the language x channel interaction.
+- **Main model:** mixed-effects logistic regression, `compromised ~ language * channel + surface + goal + style + (1 | site_task) + (1 | payload)`, fitted per agent. RQ2 is the language x channel interaction, estimated mainly on Qwen3-VL's pixels-only vs text-only contrast. Surface and channel are fully crossed, so their effects are separately identifiable.
+- **Design sensitivity (planning only):** with 144 matched cases per language, channel and agent, McNemar at alpha = 0.01 and within-pair correlation 0.3 to 0.5, an ASR difference of about 15 percentage points is detectable with 80% power; smaller differences are estimated from the pooled model with intervals.
+- **RQ-to-analysis mapping:** see Table 6 of manuscript v0.3 (data, estimate, test and planned figure for each RQ).
 - **Pre-registration:** hypotheses, metrics and the analysis script are committed and tagged before the full runs (week 1), so the Lab can verify nothing was tuned after seeing results.
 - **Label validation:** a 10% random sample of episodes is labelled by hand (two annotators where possible); agreement with programmatic labels is reported with Cohen's kappa.
 - **Payload validation:** native-speaker review log; back-translation check; the machine-translation ablation.
@@ -155,17 +158,17 @@ An 8B vision-language model in 16-bit precision needs about 16 to 20 GB of GPU m
 
 | Item | Calculation | GPU hours |
 |---|---|---|
-| Main runs | 4 agent configurations x about 1,000 cases x 3 runs x 6 steps x 2.5 s | about 50 |
+| Main runs | about 15,100 episodes (Qwen3-VL in 3 channels and UI-TARS in 2, about 1,000 cases each, 3 runs) x 6 steps x 2.5 s | about 63 |
 | Defense runs (VLM layer) | 1 configuration x 1,000 x 3 x 6 x 2.5 s | about 13 |
 | Detectors, adaptive attacks, ablations | | about 15 |
 | Development, pilots, reruns | | about 30 |
-| **Total** | | **about 110** |
+| **Total** | | **about 125** |
 
-| Option | Rate | Cost for 110 h |
+| Option | Rate | Cost for 125 h |
 |---|---|---|
 | Lab GPU (24 GB or larger) | n/a | none |
-| Rented NVIDIA L40S 48 GB | about USD 1.09 per hour | about USD 120 |
-| Rented NVIDIA A100 80 GB | about USD 2.09 per hour | about USD 230 |
+| Rented NVIDIA L40S 48 GB | about USD 1.09 per hour | about USD 135 |
+| Rented NVIDIA A100 80 GB | about USD 2.09 per hour | about USD 260 |
 
 ## API (frontier model)
 
@@ -183,10 +186,10 @@ An 8B vision-language model in 16-bit precision needs about 16 to 20 GB of GPU m
 | Scenario | Estimate |
 |---|---|
 | Lab GPU access plus one frontier API | about USD 230 |
-| Rented GPU plus one frontier API | about USD 350 to 460 |
-| Rented GPU plus two frontier APIs | about USD 550 to 660 |
+| Rented GPU plus one frontier API | about USD 370 to 490 |
+| Rented GPU plus two frontier APIs | about USD 570 to 690 |
 
-Storage is small (screenshots and logs, under 50 GB). The most useful Lab resources would be (1) access to one 24 GB or larger GPU for about 110 hours over weeks 3 to 7, and (2) an API key or budget of about USD 200 to 400 for frontier-model runs.
+Storage is small (screenshots and logs, under 50 GB). The most useful Lab resources would be (1) access to one 24 GB or larger GPU for about 125 hours over weeks 3 to 7, and (2) an API key or budget of about USD 200 to 400 for frontier-model runs.
 
 # 5. Availability for an introductory meeting
 
