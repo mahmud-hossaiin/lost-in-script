@@ -8,6 +8,10 @@ Mahmud Hossain · Manuscript in preparation (working draft v0.3, December 2026) 
 
 > **This is ongoing research.** The literature review, research questions, threat model and benchmark generator are done. No agent or detector results have been run yet, and none are reported here. Every number in the final paper will come from code in this repository.
 
+<a href="https://mahmud-hossaiin.github.io/lost-in-script/demo/"><img src="examples/demo.gif" width="880" alt="Interactive demo: choosing a case, the three delivery channels side by side, the rendered screenshot as the language changes, and the defense blocking an injected password box"></a>
+
+<sub>A 20-second look at the <a href="https://mahmud-hossaiin.github.io/lost-in-script/demo/"><b>interactive demo</b></a> (click to open it): surface vs channel, real renders as the language changes, and the defense's verdict. Pages and verdicts are real outputs of the generator; no agent results yet.</sub>
+
 ![The same fake "session expired" pop-up in English, Bengali, Hindi and Arabic](examples/popup_notice_4_languages.png)
 
 ## The problem
