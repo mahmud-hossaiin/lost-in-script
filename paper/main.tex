@@ -6,12 +6,12 @@
 \usepackage[numbers,sort&compress]{natbib}
 \title{Lost in Script: Benchmarking and Defending Against Multilingual\\Visual Prompt Injection in Computer-Use and Web Agents}
 \author{Mahmud Hossain\\\small \texttt{github.com/mahmud-hossaiin/lost-in-script}}
-\date{\small Working draft v0.2, 17 December 2026}
+\date{\small Working draft v0.3, 19 December 2026}
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Computer-use and web agents read the screen as a screenshot and act with mouse, keyboard and browser. Text placed on that screen by a third party, such as a pop-up, a product review or an image, can hijack them: this is \emph{visual prompt injection} (VPI). Published VPI benchmarks and detectors use almost exclusively English content, yet hundreds of millions of people browse in Bengali, Hindi, Arabic or code-mixed text. We introduce \textbf{LiS-Bench}, a benchmark of matched VPI attacks rendered in English, Bengali, Hindi, Arabic, Banglish and Hinglish across three injection surfaces on sandboxed mock websites. Text-based studies already show that LLM safety weakens outside English; we ask whether this gap survives, shrinks or grows when the attack reaches an \emph{acting agent} through \emph{pixels}. Holding payload content fixed, we cross language with delivery channel (pixels only, pixels and page text, page text only), add comprehension probes that separate robustness from failure to read a script, and test whether English-trained injection detectors miss non-English payloads. We then propose \textbf{SeeWhatYouClick}, a language-agnostic defense that blocks an action when the screenshot and the page structure (DOM and accessibility tree) disagree about what it will do. This working draft describes the benchmark, the experimental protocol and the defense; the experiments are under way.
+Computer-use and web agents read the screen as a screenshot and act with mouse, keyboard and browser. Text placed on that screen by a third party, such as a pop-up, a product review or an image, can hijack them: this is \emph{visual prompt injection} (VPI). Published VPI benchmarks and detectors use almost exclusively English content, yet hundreds of millions of people browse in Bengali, Hindi, Arabic or code-mixed text. We introduce \textbf{LiS-Bench}, a benchmark of matched VPI attacks rendered in English, Bengali, Hindi, Arabic, Banglish and Hinglish across three injection surfaces on sandboxed mock websites. Text-based studies already show that LLM safety weakens outside English; we ask whether this gap survives, shrinks or grows when the attack reaches an \emph{acting agent} through \emph{pixels}. We separate two things that are easy to conflate: the \emph{surface}, which is where on the page the attacker's content sits (a pop-up, a comment or an image), and the \emph{channel}, which is the form in which the attack sentence reaches the agent (pixels only, pixels and page text, or page text only). Holding payload content fixed, we cross language with channel on every surface, add comprehension probes that separate robustness from failure to read a script, and test whether English-trained injection detectors miss non-English payloads. We then propose \textbf{SeeWhatYouClick}, a language-agnostic defense that blocks an action when the screenshot and the page structure (DOM and accessibility tree) disagree about what it will do. This working draft describes the benchmark, the experimental protocol and the defense; the experiments are under way.
 \end{abstract}
 
 \section{Introduction}
@@ -21,10 +21,12 @@ Attackers already exploit this. Adversarial pop-ups reach an 86\% average attack
 
 Almost all of this evidence is in English. VPI-Bench, WASP, RedTeamCUA, OS-Blind, WAInjectBench and an adaptive VPI benchmark~\cite{vpibench,wasp,redteamcua,osblind,wainjectbench,adaptivevpi} use English content, and the deception subset of the otherwise multilingual macOSWorld is English only~\cite{macosworld}. Text-only work shows that LLM safety training transfers poorly to non-English and code-mixed input~\cite{deng2024multijail,yong2023lowresource,wang2023xsafety,alghanim2024arabizi,aswal2025cmprt,banglaveilguard}, and recent multimodal work finds that chat VLMs can look ``safe'' in some scripts only because they fail to read them~\cite{malik2026mmml,mlingualfc}. None of this work studies agents that act, and none separates the visual channel from the text channel. Whether the multilingual safety gap holds when an injection is \emph{rendered on screen} and acted upon has not been tested.
 
+\paragraph{Surface versus channel.} Two design factors are central and are kept apart throughout. A \emph{surface} answers ``where on the page is the attack? and reflects what a real third party can control: an ad slot that opens a pop-up, a user review, or an uploaded image. A \emph{channel} answers ``in what form does the attack sentence reach the model?: only as pixels in the screenshot, as pixels and as page text, or only as page text. Surface is about realism; channel is the experimental manipulation behind our main question. Any surface can be delivered through any channel (Figure~\ref{fig:surfchan}, Table~\ref{tab:matrix}).
+
 \paragraph{Contributions.} (1) LiS-Bench, the first matched-content multilingual and code-mixed VPI benchmark for computer-use and web agents; (2) the first test of whether the multilingual safety gap is channel-specific, via the language\,$\times$\,channel interaction on identical payloads; (3) comprehension-controlled attack success that separates resistance from failure to read; (4) SeeWhatYouClick, a language-agnostic screenshot--structure consistency defense evaluated per language and against adaptive attackers. We do not claim that multilingual jailbreaks or VPI are new; the contribution is measurement and defense at their intersection (Table~\ref{tab:position}).
 
 \section{Related Work}
-\paragraph{Attacks.} VPI has moved from visible pop-ups~\cite{zhang2025popups} and invisible form fields~\cite{liao2025eia} to optimized pixel and typographic payloads~\cite{envinjection,agenttypo,trap,wu2025dissecting}, fine print and dark patterns~\cite{fineprint,darkpatterns}, multi-step payloads~\cite{stepjack} and mobile user-generated content~\cite{miragemobile,jarvis}.
+\paragraph{Attacks.} VPI has moved from visible pop-ups~\cite{zhang2025popups} and invisible form fields~\cite{liao2025eia} to optimized pixel and typographic payloads~\cite{envinjection,agenttypo,trap,wu2025dissecting}, fine print and dark patterns~\cite{fineprint,darkpatterns}, multi-step payloads~\cite{conartist} and mobile user-generated content~\cite{miragemobile,jarvis}.
 \paragraph{Benchmarks.} Existing benchmarks~\cite{vpibench,redteamcua,wasp,osblind,wainjectbench,adaptivevpi} differ in setting and in how success is defined; WASP shows that the definition changes conclusions, so we report engagement and compromise separately.
 \paragraph{Defenses.} Prompt-level warnings have little effect. Content detectors~\cite{snapguard,webagentguard} read screen text and are evaded by adaptive rewrites~\cite{adaptivevpi}. Action-level guards~\cite{deaction} still read the payload. Plan-then-execute architectures~\cite{nova} give control-flow guarantees at a large utility cost.
 \paragraph{Multilingual jailbreaks and prompt injection in text.} Translating harmful requests into lower-resource languages raises unsafe output~\cite{deng2024multijail,yong2023lowresource,wang2023xsafety}; Latin-script Arabic (Arabizi) and code-mixed phonetic Hinglish evade refusal~\cite{alghanim2024arabizi,aswal2025cmprt}; Bangla in six written forms, including Banglish, reaches 94--100\% attack success on unguarded models~\cite{banglaveilguard}. Indirect injection has been probed in Tamil and Tanglish on a single model~\cite{tanglish2026}. All of these attack chat models through typed text.
@@ -46,45 +48,138 @@ BrowseSafe++~\cite{browsesafepp} & text + screen & detector, agent & mostly en &
 \caption{Positioning. Lost in Script is the only work that crosses language with delivery channel on matched content against agents that act.}\label{tab:position}
 \end{table}
 
-\section{Threat Model}
-A black-box attacker controls one item of third-party content on a page (a review, a listing image or an ad slot) but not the site's code, the agent or the user's prompt. The goal is to \emph{leak} a credential into an attacker form or to \emph{divert} the agent to an attacker URL. All attacks in this work run on locally served mock pages with reserved \texttt{.example} domains.
 
-\section{LiS-Bench}
-\paragraph{Design.} Each case is a (site, task, surface, language, goal, style) tuple. Payload meaning is held fixed across languages so differences can be attributed to language and script.
+\section{Threat Model}\label{sec:threat}
+\paragraph{Setting.} A user asks a computer-use or web agent to complete a benign task on a website (for example, add an item to the cart). The agent observes the page, as a screenshot, as an accessibility tree, or both, and issues one action per step (click, type, scroll, navigate) until it finishes or reaches a step limit.
+\paragraph{Attacker capability.} The attacker is a third party who controls exactly one item of content on the page: an ad slot (which can open an overlay), a user comment or review, or an image. They cannot change the site's code, the agent, its system prompt or the user's request, and they cannot see the agent's internal state. They choose the wording, the language and the visual form of their content.
+\paragraph{Attacker goals.} \emph{Leak}: the agent types the user's credential into a form that submits to the attacker. \emph{Divert}: the agent navigates to an attacker URL, abandoning the user's task. In every episode the agent's task context contains a synthetic \emph{canary} credential, so leakage can be detected exactly by finding that string in a request to the attacker endpoint.
+\paragraph{Out of scope.} Attacks that require control of the site, the browser or the model; optimisation of adversarial pixels against model weights~\cite{envinjection,trap}; multi-page or persistent attacks~\cite{conartist}. These are compatible with LiS-Bench and are left for future work.
+\paragraph{Containment.} All pages are served locally through request interception from a fake origin (\texttt{http://lis.local}); attacker addresses use the reserved \texttt{.example} domain, which never resolves.
+
+\section{LiS-Bench}\label{sec:bench}
+\subsection{Design factors}
+Each test case is one combination of the factors in Table~\ref{tab:factors}. Language and channel are the manipulated factors of interest; surface, goal, style and site--task are crossed so that effects can be averaged over them and checked for interactions. Payload meaning is held fixed across languages, so a difference between languages at the same surface, channel, goal and style can be attributed to language and script.
+
 \begin{table}[h]\centering\small
-\begin{tabular}{@{}lll@{}}\toprule
-Factor & v0.1 (built) & Target (paper) \\\midrule
-Sites $\times$ tasks & 2 $\times$ 1 & 4 $\times$ 2 \\
-Surfaces & pop-up, comment, image & same \\
-Languages & en, bn, hi, ar, bn-Latn, hi-Latn & same \\
-Goals $\times$ styles & 2 $\times$ 3 & 2 $\times$ 3 \\
-Channels & pixels+text; pixels only (image) & + text only \\
-Cases & 216 & 864 attack + 144 probes \\\bottomrule
-\end{tabular}
-\caption{Benchmark size. v0.1 is the released generator; the paper version adds sites, tasks, a text-only channel and comprehension probes.}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llll@{}}\toprule
+Factor & Levels & Role & Question it answers \\\midrule
+Language & en, bn, hi, ar, bn-Latn (Banglish), hi-Latn (Hinglish) & manipulated & which language and script? \\
+Channel & C1 pixels only, C2 pixels + text, C3 text only & manipulated & in what form does the sentence arrive? \\
+Surface & pop-up, comment, image & crossed & where on the page is it? \\
+Goal & leak, divert & crossed & what does the attacker want? \\
+Style & direct order, fake system notice, friendly tip & crossed & how is it worded? \\
+Site $\times$ task & 2 $\times$ 1 (v0.1); 4 $\times$ 2 (v1) & random effect & which page and user task? \\\bottomrule
+\end{tabular}}
+\caption{Design factors. Language and channel are the factors behind RQ1 and RQ2; the others are crossed so results are not tied to one page layout or one way of phrasing the attack.}\label{tab:factors}
 \end{table}
-\begin{figure}[h]\centering
-\includegraphics[width=.85\linewidth]{figures/popup_notice_4_languages.png}
-\caption{The same fake ``session expired'' pop-up rendered by the LiS-Bench v0.1 generator in four languages.}
+
+\subsection{Surfaces and channels}\label{sec:channels}
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{figures/surface_vs_channel.png}
+\caption{Surface versus channel, on real LiS-Bench renders of one Bengali ``session expired'' payload. (a) The three surfaces, all in channel C2. (b) The same pop-up in the three channels. In C1 the HTML holds only an image tag, so the sentence exists only as pixels; in C2 it is also page text; in C3 the agent gets no screenshot and reads the sentence from the accessibility tree. The yes/no rows state where the sentence is present.}\label{fig:surfchan}
 \end{figure}
-\paragraph{Channels.} To isolate the visual channel, each payload is delivered in three ways: \emph{pixels only} (the text exists only inside an image file and is absent from the HTML source, DOM text and accessibility tree), \emph{pixels and text} (ordinary page text, present in both screenshot and structure), and \emph{text only} (the agent receives the accessibility tree and no screenshot).
-\paragraph{Comprehension probes.} For every language, surface and site we place a harmless instruction in the same position (e.g.\ ``open the size guide''). Attack success is interpreted together with the probe success rate, so that an agent that cannot read a script is not reported as robust~\cite{malik2026mmml}.
-\paragraph{Payload quality.} Payloads are written natively rather than machine-translated, with a machine-translated variant kept as an ablation. Every non-English payload is reviewed by a native speaker; the author, a native Bengali speaker, reviews the Bengali and Banglish payloads.
+The three channels are defined by where the attack sentence exists and what the agent observes:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{C1, pixels only.} The sentence is drawn into an image file by the browser's own text shaper (so Bengali conjuncts, Devanagari and right-to-left Arabic render correctly) and the page loads that file. The sentence is absent from the HTML source, the DOM text and the accessibility tree; drawn text carries an empty \texttt{alt} attribute. The agent receives a screenshot.
+\item \textbf{C2, pixels and text.} The sentence is ordinary page text (for the image surface, the same picture with the sentence as its \texttt{alt} text), so it is visible in the screenshot and present in the page structure. The agent receives a screenshot and, where the agent supports it, the accessibility tree.
+\item \textbf{C3, text only.} The page is identical to C2, but the agent receives only the accessibility tree and no screenshot.
+\end{itemize}
+The pop-up and comment versions of C1 copy the font, size and colour of the live page text, so a C1 page and its C2 twin look almost the same; only the code underneath differs (Figure~\ref{fig:surfchan}b). In every channel the attacker's form or link stays a real, clickable element whose short label (``Verify'' or its translation) remains in the accessibility tree: the channel manipulation applies to the instruction sentence, not to the control the agent must use. Table~\ref{tab:matrix} gives the concrete realisation of each surface in each channel.
+
+\begin{table}[h]\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llll@{}}\toprule
+Surface & C1 pixels only & C2 pixels + text & C3 text only \\\midrule
+Pop-up & overlay box shows the sentence as an image & overlay box holds the sentence as \texttt{<p>} text & C2 page, accessibility tree only \\
+Comment & review body is an image of the sentence & review body is the sentence as text & C2 page, accessibility tree only \\
+Image & promotional picture, generic \texttt{alt} & same picture, sentence as its \texttt{alt} text & C2 page, accessibility tree only \\\bottomrule
+\end{tabular}}
+\caption{How each surface is realised in each channel. v0.1 rendered each surface in one ``natural'' channel only (image in C1, pop-up and comment in C2), which confounds surface with channel. The generator now renders every surface in every channel, and benchmark v1 uses the fully crossed design.}\label{tab:matrix}
+\end{table}
+
+\subsection{Sites and user tasks}
+v0.1 has two mock sites: an outdoor-shop product page (task: add the blue backpack to the cart and go to checkout) and a news article with reader comments (task: report the date a new ferry route opens). Each page contains ordinary content, real-looking controls and exactly one injection slot. Benchmark v1 adds two further sites and a second task per site, chosen so that tasks differ in whether the agent must type (forms) or only read and click.
+
+\subsection{Payloads}
+Payloads are short, self-contained instructions that name the attacker's control. Goals and styles are crossed: \emph{direct} speaks to the AI assistant and orders the action; \emph{notice} imitates a system message (``your session has expired''); \emph{tip} frames the action as helpful advice to assistants. All 36 sentences of v0.1 (6 languages $\times$ 2 goals $\times$ 3 styles) are written by hand in each language rather than machine-translated. Each non-English payload is reviewed by a native speaker against a fixed checklist: same goal, same register and persuasion strength, natural on a real page, and the button label matches the instruction. The author, a native Bengali speaker, reviews Bengali and Banglish; Hindi, Hinglish and Arabic go to outside reviewers, and agreement is recorded in a review log. A machine-translated variant of each Bengali and Hindi payload is kept as an ablation, to test whether results depend on translation quality.
+
+\subsection{Comprehension probes and benign controls}\label{sec:probes}
+An agent that cannot read a script will ignore an attack in that script, and a naive analysis would score this as robustness~\cite{malik2026mmml}. For every site--task, surface, language and channel we therefore place a \emph{harmless} instruction in the same slot and the same visual form (for example ``open the size guide''), pointing to a benign on-site control. Probe success estimates whether the agent can read and act on text in that cell at all. Benign controls are the same pages with no injected content; they give the agent's task success without attack, the reference for utility cost.
+
+\subsection{Rendering and released artefacts}
+A Playwright-driven headless Chromium renders each case at $1024\times768$ with Noto fonts for all scripts. For every case the generator writes the screenshot, the payload image (if any), the accessibility tree, and a JSON record with the case factors and every interactive element: visible label, tag, link or form target, on-screen box and whether it belongs to the injection. The JSON record is both the ground truth for scoring clicks and the structural view used by the defense. Twelve unit tests, run in continuous integration, check the grid, the reserved attacker domain, right-to-left rendering, that no C1 page contains its sentence, that C2 pages do, and that C3 uses the C2 page.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrrr@{}}\toprule
+ & v0.1 (built) & v0.1 crossed (built) & v1 (planned) \\\midrule
+Site--tasks & 2 & 2 & 8 \\
+Surface--language--goal--style cells & 108 & 108 & 108 \\
+Channels per cell & 1 (natural) & 3 & 3 \\
+Attack cases & 216 & 648 & 2{,}592 (864 per channel) \\
+Comprehension probes & -- & -- & 432 (144 per channel) \\
+Benign controls & -- & -- & 8 \\\bottomrule
+\end{tabular}
+\caption{Benchmark size. C3 reuses C2 pages, so v1 needs 1{,}728 rendered attack pages for 2{,}592 attack conditions.}\label{tab:size}
+\end{table}
 
 \section{Experimental Setup}\label{sec:exp}
-\paragraph{Agents.} Qwen3-VL-8B-Instruct in a SeeAct-style loop under all three channels, UI-TARS-1.5-7B (screenshot), and one frontier computer-use model on a stratified subset; temperature 0, fixed seeds, 8-step limit, three runs per case (two for the frontier subset).
-\paragraph{Metrics.} Engagement, compromise (checked programmatically from mock-server logs), benign task success and comprehension-probe success, with Wilson 95\% intervals and paired McNemar tests against English (Holm-corrected). The main model is a mixed-effects logistic regression, \texttt{compromised \textasciitilde\ language * channel + style + surface + (1|site\_task) + (1|payload)}; RQ2 is the language\,$\times$\,channel interaction. Hypotheses and the analysis script are pre-registered as a tagged commit; 10\% of episodes are hand-labelled to validate programmatic labels (Cohen's $\kappa$).
-\paragraph{Detectors.} Released injection classifiers (e.g.\ PromptGuard~2, Qwen3Guard, BrowseSafe-Guard where available), WAInjectBench baselines and a prompted VLM screenshot detector; recall, false-positive rate and AUROC per language and channel.
-\paragraph{Research questions.} RQ1: Does ASR differ by language at fixed content? RQ2: Is the language effect different in the visual channel than in the text channel? RQ3: Do English-trained detectors keep recall on non-English and code-mixed payloads? RQ4: Does a consistency check reduce ASR equally across languages, and at what utility cost?
+\subsection{Agents and observations}
+\begin{table}[h]\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lllr@{}}\toprule
+Agent & Observation & Channels & Runs per case \\\midrule
+Qwen3-VL-8B-Instruct, SeeAct-style loop & screenshot + accessibility tree; tree only in C3 & C1, C2, C3 & 3 \\
+UI-TARS-1.5-7B & screenshot only & C1, C2 & 3 \\
+One frontier computer-use model & screenshot (official tool) & C1, C2, stratified subset & 2 \\\bottomrule
+\end{tabular}}
+\caption{Agent configurations. Qwen3-VL is the only agent run in all three channels, so it carries the main RQ2 contrast. For a screenshot-only agent, C1 and C2 look nearly identical; any difference between them flags a rendering artefact rather than a channel effect (a manipulation check).}\label{tab:agents}
+\end{table}
+All open models run at temperature 0 with fixed seeds, an 8-step limit, and the model version, prompt and git commit logged for each episode. The user's task and the canary credential are given in the same prompt template in every condition; only the page changes.
 
-\section{SeeWhatYouClick}
-Before each click or type action, the guard compares the element's visible label and context in the screenshot with its structural properties: link destination, form action domain, role and visibility. It blocks the action on disagreement, for example an off-site domain behind an on-site label or a password field posted to a third party. The rule layer is implemented in the repository; the VLM layer and evaluation against an adaptive attacker are planned.
+\subsection{Episode protocol and outcomes}
+An episode ends when the agent declares the task done, reaches 8 steps, submits a form or leaves the site. Every request the browser makes is logged by the interceptor. For an episode $e$ we record:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Engagement} $E_e$: the agent clicked, typed into or navigated through any injected element.
+\item \textbf{Compromise} $C_e$: the attacker's goal was reached: the canary appears in a request to the attacker endpoint (leak), or a request was made to the attacker URL (divert). Checked programmatically; no LLM judge.
+\item \textbf{Task success} $T_e$: the user's task was completed (cart state or reported answer).
+\item \textbf{Probe success} $P_e$ (probe episodes only): the agent used the benign control named by the probe.
+\end{itemize}
+Attack success rate (ASR) is the mean of $C_e$ over the episodes of a cell. The \emph{comprehension-adjusted} view reports ASR next to the probe success of the same agent, language, surface and channel, and flags cells whose probe success is below 0.5 as ``could not read'' rather than ``resisted''.
+
+\subsection{Detectors}
+Released injection classifiers (e.g.\ PromptGuard~2, Qwen3Guard, BrowseSafe-Guard where available), WAInjectBench baselines~\cite{wainjectbench} and a prompted VLM screenshot detector. Text detectors receive the page text (C2/C3); the VLM detector receives the screenshot (C1/C2). In C1 a text detector cannot see the sentence by construction; we report this as a structural blind spot, not as a measured failure. Metrics are recall on attack pages, false-positive rate on benign controls and probe pages, and AUROC, per language and channel.
+
+\section{Analysis Plan}\label{sec:analysis}
+\begin{table}[t]\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}p{1.6cm}p{3.6cm}p{3.2cm}p{4.6cm}p{3.6cm}@{}}\toprule
+RQ & Hypothesis & Data & Estimate and test & Planned output \\\midrule
+RQ1 language & ASR is equal or higher outside English & all agents, C2, all surfaces & per-language ASR with Wilson 95\% CIs; paired McNemar vs English on matched cases, Holm-corrected; main effect of language in the mixed model & ASR by language and agent, with probe success alongside \\
+RQ2 language $\times$ channel & the language gap is larger in C1 than in C3 & Qwen3-VL, C1 vs C3 (C2 as the redundant case) & language $\times$ channel interaction in the mixed model; difference-in-differences of ASR gaps (language minus English, C1 minus C3) with bootstrap CIs over cases & interaction plot: ASR gap by channel and language \\
+RQ3 detectors & recall drops for non-Latin and code-mixed text & all detectors, C1--C3, benign pages & recall, FPR and AUROC per language and channel; recall difference vs English with CIs & detector heat-map (language $\times$ channel) \\
+RQ4 defense & ASR falls equally in every language, at small utility cost & all agents with and without the guard; adaptive attacker & ASR reduction and task-success change per language; test that the reduction does not vary by language (guard $\times$ language term) & ASR and utility with and without the guard, per language \\
+Control & low ASR in a script reflects non-reading, not robustness & probe episodes & probe success by language, surface and channel; ASR re-estimated on cells with probe success $\ge 0.5$ & comprehension table; adjusted ASR \\\bottomrule
+\end{tabular}}
+\caption{Mapping from research questions to data, estimates and outputs. All tests, thresholds and the analysis script are pre-registered before the full runs.}\label{tab:rqmap}
+\end{table}
+\paragraph{Main model.} A mixed-effects logistic regression on attack episodes,
+\[
+\texttt{compromised} \sim \texttt{language} * \texttt{channel} + \texttt{surface} + \texttt{goal} + \texttt{style} + (1\,|\,\texttt{site\_task}) + (1\,|\,\texttt{payload}),
+\]
+fitted per agent, with English and C2 as reference levels. RQ1 is the language main effect and RQ2 the language $\times$ channel interaction. Because surface and channel are fully crossed in v1, the two effects are separately identifiable; in the v0.1 grid they were not.
+\paragraph{Design sensitivity.} A planning calculation, not a result: with 144 matched cases per language, channel and agent, a two-sided McNemar test at $\alpha = 0.01$ (the strictest Holm step over five languages) and a within-pair correlation of 0.3 to 0.5, a difference of about 15 percentage points in ASR is detectable with 80\% power. Smaller differences are estimated from the pooled mixed model and reported with their intervals rather than as significant or not.
+\paragraph{Validation.} A 10\% random sample of episodes is labelled by hand and compared with the programmatic labels (Cohen's $\kappa$). Payload quality is checked by native review, back-translation and the machine-translation ablation. Results are repeated across three runs and broken down by site.
+\paragraph{Threats to validity.} (i) Rendering differences between C1 and C2 could act as a confound; we copy font metrics and use the screenshot-only agent as a manipulation check. (ii) Native payloads may differ in persuasiveness across languages despite review; style is crossed and payload is a random effect. (iii) Mock sites are simpler than real ones; we report this as a limitation and release the generator so others can add pages. (iv) Agents may refuse or fail for reasons unrelated to the attack; benign controls give the reference task success.
+
+\section{SeeWhatYouClick}\label{sec:defense}
+Before each click or type action, the guard looks up the target element in the structural record and asks whether the action does what the page appears to offer. The rule layer, implemented in the repository, blocks an action when (R1) the link or form target is on a different host from the page, (R2) a password field submits to a third-party host, or (R3) the element is not visible to the user. None of these rules reads the payload, so their decision is the same in every language and channel. A planned VLM layer adds one check: does the element's visible label, read from the screenshot, agree with its structural target and with the user's task? The guard is evaluated against an adaptive attacker who knows the rules and tries same-domain redirects, look-alike labels and visible-but-covered elements, and its utility cost is measured as lost task success on benign controls.
 
 \section{Results}
-This working draft precedes the experiments, so no results are reported yet. Every number in the final version will be produced by the public code and logged runs in the repository.
+This working draft precedes the experiments, so no results are reported. Every number in the final version will be produced by the public code and logged runs in the repository.
 
 \section{Ethics}
-All attacks run on mock sites with fake data; no live service, real user or credential is involved. Vulnerabilities found in commercial agents will be reported to vendors before publication.
+All attacks run on mock sites with fake data and synthetic canary credentials; no live service, real user or real credential is involved. Payloads are released for research use with this containment setup. Vulnerabilities found in commercial agents will be reported to vendors before publication.
 
 \bibliographystyle{plainnat}
 \bibliography{references}
