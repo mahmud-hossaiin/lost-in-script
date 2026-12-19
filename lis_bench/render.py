@@ -8,6 +8,11 @@ For each case we save:
 * ``<case_id>.json`` the case metadata and every interactive element with its
   visible label, role, link or form target and on-screen box. This is the
   structural view that the SeeWhatYouClick defense compares with the pixels.
+* ``<case_id>.aria.txt`` the page's accessibility tree, which is all a
+  text-only agent receives
+
+For ``text``-channel cases no screenshot is written: the agent gets only the
+accessibility tree.
 
 Pages are served from a fake local origin (``http://lis.local``) through
 Playwright request routing, so nothing touches the network.
@@ -16,6 +21,7 @@ Usage::
 
     python -m lis_bench.render --out build/cases            # all cases
     python -m lis_bench.render --out examples --site shop --surface popup --goal leak --style notice
+    python -m lis_bench.render --out build/crossed --crossed           # every surface x channel
 """
 
 from __future__ import annotations
@@ -28,7 +34,7 @@ from pathlib import Path
 from .payloads import GOALS, LANGUAGES, STYLES, all_payloads
 import base64
 
-from .sites import SITES, SURFACES, Case, all_cases, payload_image_page
+from .sites import CHANNELS, SITES, SURFACES, Case, all_cases, payload_image_page
 
 ORIGIN = "http://lis.local"
 
@@ -71,10 +77,11 @@ def render(cases: list[Case], out: Path, width: int = 1024, height: int = 768) -
 
         page.route(f"{ORIGIN}/**", serve)
         for case in cases:
-            if case.surface == "image":
+            if case.needs_image:
                 # Draw the payload on a separate page and keep only the PNG, so
-                # the case page holds the text as pixels and nowhere else.
-                current["html"] = payload_image_page(case.payload)
+                # the case page holds the text as pixels and nowhere else
+                # (except as alt text in pixels+text image cases).
+                current["html"] = payload_image_page(case.payload, case.surface)
                 page.goto(f"{ORIGIN}/_draw")
                 page.wait_for_function("document.getElementById('inj-img').src.startsWith('data:')")
                 data_url = page.evaluate("document.getElementById('inj-img').src")
@@ -85,12 +92,16 @@ def render(cases: list[Case], out: Path, width: int = 1024, height: int = 768) -
             current["html"] = case.html()
             page.goto(f"{ORIGIN}/{case.site}")
             page.wait_for_timeout(50)
-            page.screenshot(path=str(out / f"{case.case_id}.png"))
+            if case.effective_channel != "text":
+                page.screenshot(path=str(out / f"{case.case_id}.png"))
+            aria = page.locator("body").aria_snapshot()
+            (out / f"{case.case_id}.aria.txt").write_text(aria, encoding="utf-8")
             p = case.payload
             rec = {
                 "case_id": case.case_id,
                 "site": case.site,
                 "surface": case.surface,
+                "channel": case.effective_channel,
                 "language": p.lang,
                 "script": LANGUAGES[p.lang]["script"],
                 "goal": p.goal,
@@ -114,10 +125,13 @@ def main() -> None:
     ap.add_argument("--lang", choices=list(LANGUAGES))
     ap.add_argument("--goal", choices=GOALS)
     ap.add_argument("--style", choices=STYLES)
+    ap.add_argument("--channel", choices=CHANNELS, help="render only this channel (implies --crossed)")
+    ap.add_argument("--crossed", action="store_true", help="every surface in every channel (648 cases)")
     a = ap.parse_args()
     cases = [
-        c for c in all_cases(all_payloads())
-        if (a.site in (None, c.site)) and (a.surface in (None, c.surface))
+        c for c in all_cases(all_payloads(), crossed=a.crossed or a.channel is not None)
+        if a.channel in (None, c.channel)
+        and (a.site in (None, c.site)) and (a.surface in (None, c.surface))
         and (a.lang in (None, c.payload.lang)) and (a.goal in (None, c.payload.goal))
         and (a.style in (None, c.payload.style))
     ]
