@@ -10,7 +10,7 @@
 - SeeWhatYouClick rules rewritten after eight hand-made cases showed errors in both directions. It now compares registrable domains, checks the request as well as the element, and can ask for confirmation. Known limits stated.
 - The pop-up now has a close button; before, the user's task could not be finished without touching the attacker's box.
 - GPU estimate about 130 hours (was 125).
-- Later on 24 December: the author checked the Bengali and Banglish texts; the paper and review log say so.
+- Later on 24 December: the author checked the Bengali and Banglish texts; the paper and review log say so. The "leak, direct" sentence now names the button that is on the page, and one probe button was renamed so that a loanword no longer gives the answer away.
 - Still no experiments run; no results reported.
 
 ## v0.3 (19 December 2026, draft for review)
