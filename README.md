@@ -2,9 +2,9 @@
 
 **Benchmarking and defending against multilingual visual prompt injection in computer-use and web agents**
 
-![status](https://img.shields.io/badge/status-paper%20in%20progress-orange) ![stage](https://img.shields.io/badge/stage-benchmark%20v0.1-blue) ![draft](https://img.shields.io/badge/manuscript-v0.3-lightgrey) ![license](https://img.shields.io/badge/license-MIT-green)
+![status](https://img.shields.io/badge/status-paper%20in%20progress-orange) ![stage](https://img.shields.io/badge/stage-benchmark%20v0.2-blue) ![draft](https://img.shields.io/badge/manuscript-v0.4-lightgrey) ![license](https://img.shields.io/badge/license-MIT-green)
 
-Mahmud Hossain · Manuscript in preparation (working draft v0.3, December 2026) · **[Interactive demo](https://mahmud-hossaiin.github.io/lost-in-script/demo/)** · [Draft paper (PDF)](paper/lost-in-script-draft.pdf) · [Research proposal](PROPOSAL.md) · [Two-month research plan](docs/RESEARCH_PLAN.md)
+Mahmud Hossain · Manuscript in preparation (working draft v0.4, December 2026) · **[Interactive demo](https://mahmud-hossaiin.github.io/lost-in-script/demo/)** · [Draft paper (PDF)](paper/lost-in-script-draft.pdf) · [Research proposal](PROPOSAL.md) · [Two-month research plan](docs/RESEARCH_PLAN.md)
 
 > **This is ongoing research.** The literature review, research questions, threat model and benchmark generator are done. No agent or detector results have been run yet, and none are reported here. Every number in the final paper will come from code in this repository.
 
@@ -18,34 +18,34 @@ Mahmud Hossain · Manuscript in preparation (working draft v0.3, December 2026) 
 
 Computer-use and web agents look at a screenshot and then click or type. Text that a third party puts on the screen, such as a pop-up, a review or an image, can take control of them. This is **visual prompt injection (VPI)**. Published attacks succeed often: 86% average attack success with adversarial pop-ups ([Zhang et al., ACL 2025](https://arxiv.org/abs/2411.02391)), and about 92% compromise against current defenses when attackers adapt ([Zhang H. et al., 2026](https://arxiv.org/abs/2611.29268)).
 
-**VPI benchmarks and detectors are almost entirely English.** Text-based studies show that LLM safety weakens in Bengali, Hindi, Arabic and code-mixed Banglish or Hinglish, but nobody has measured whether that gap holds when the attack reaches an acting agent through the screen.
+**VPI benchmarks and detectors are almost entirely English.** Text-based studies show that LLM safety often changes in Bengali, Hindi, Arabic and code-mixed Banglish or Hinglish, sometimes for the worse and sometimes only because the model cannot read the text. Recent work tests injections against web agents in Indian languages, [as page text](https://www.researchsquare.com/article/rs-11949634/v1). To our knowledge, nobody has yet compared languages when the same attack reaches an acting agent through the screen and through the page structure.
 
 ## Surface vs channel
 
-The benchmark separates two things. The **surface** is *where* the attacker's content sits on the page: a pop-up in an ad slot, a user comment, or a promotional image. The **channel** is *how* the attack sentence reaches the agent: only as pixels in the screenshot, as pixels and page text, or only as page text (the accessibility tree, no screenshot). Every surface can be rendered in every channel, so the effect of language can be compared between the visual and the text channel on identical payloads.
+The benchmark separates two things. The **surface** is *where* the attacker's content sits on the page: a pop-up in an ad slot, a user comment, or a promotional image. The **channel** is *where the attack sentence exists*: only in the screenshot, in the screenshot and the page structure, or only in the page structure. The agent receives a screenshot and an accessibility tree every time, and only the sentence moves. A fourth version has the attacker's box and button but no sentence, which shows how often an agent clicks without being told to. Every surface can be rendered in every channel, so the effect of language can be compared between the visual and the text channel on identical payloads.
 
-![Surface vs channel: the same Bengali attack on three surfaces, and the same pop-up in three channels](examples/surface_vs_channel.png)
+![Surface vs channel: the same Bengali attack on three surfaces, and the same pop-up in three channels and without the sentence](examples/surface_vs_channel.png)
 
 The **[interactive demo](https://mahmud-hossaiin.github.io/lost-in-script/demo/)** lets you pick any case and step through how it is built: the payload, the page code, the screenshot, the three channels side by side, the clickable elements, and the defense's verdict.
 
 ## Aim
 
-To find out whether computer-use and web agents, and the detectors that guard them, are more vulnerable to visual prompt injection in non-English scripts, and to build a defense that does not depend on the language of the attack.
+To find out whether computer-use and web agents, and the detectors that guard them, are more vulnerable to visual prompt injection in non-English scripts, and to measure whether a check on where an action really goes works equally well in every language.
 
 ## Research questions
 
-| RQ | Question | Hypothesis |
+| RQ | Question | What we test |
 | --- | --- | --- |
-| RQ1 | Does attack success differ by language and script when everything else is held fixed? | Equal or higher outside English |
-| RQ2 | Is the language effect different in the visual channel (pixels) than in the text channel? | Yes: larger for pixel-only payloads |
-| RQ3 | Do English-trained injection detectors keep their recall on non-English and code-mixed payloads? | Recall drops for non-Latin scripts and code-mixed text |
-| RQ4 | Does a screenshot-vs-structure consistency check reduce attack success equally in all languages? | Yes, since it never reads the payload's language |
+| RQ1 | Does attack success differ by language and script when everything else is held fixed? | A difference from English in either direction; published results point both ways |
+| RQ2 | Is the language effect different in the visual channel (pixels) than in the text channel? | The language x channel interaction, in either direction |
+| RQ3 | Do English-trained injection detectors keep their recall on non-English and code-mixed payloads? | Recall and false alarms per language and channel |
+| RQ4 | How much does a consistency check reduce attack success when the attacker adapts to it, and does it stop honest pages more often in some languages? | Attack success, honest stops and task success per language |
 
 ## Planned contributions
 
 1. **LiS-Bench**: matched VPI cases in English, Bengali, Hindi, Arabic, Banglish and Hinglish across three surfaces (pop-up, comment, image), each rendered in three channels, on sandboxed mock sites.
-2. The first test of whether the multilingual safety gap is specific to the visual channel: the same payload shown as pixels only, as pixels and page text, and as page text only, with comprehension checks so that an agent that cannot read a script is not counted as robust.
-3. **SeeWhatYouClick**: a defense that blocks an action when what the screenshot shows disagrees with what the DOM and accessibility tree say it will do.
+2. To our knowledge, the first experiment that crosses language with delivery channel on acting agents: the same payload in the pixels only, in the pixels and the page structure, and in the page structure only, with reading probes so that an agent that cannot read a script is not counted as robust.
+3. **SeeWhatYouClick**: an evaluation, per language and against adaptive attackers, of a check that compares what an action appears to do with where it really goes. It builds on earlier cross-view defenses.
 4. An open release so others can add languages.
 
 ## Progress
@@ -56,12 +56,13 @@ To find out whether computer-use and web agents, and the detectors that guard th
 | Positioning against text-based multilingual jailbreak and injection work; language x channel design | Done ([research plan](docs/RESEARCH_PLAN.md)) |
 | Research questions, threat model, benchmark design | Done |
 | Paper draft: abstract, introduction, related work, method | Drafted |
-| Benchmark generator v0.1: 2 sites, 3 surfaces, 6 language conditions, 216 cases | Built |
-| Every surface in every channel (pixels only, pixels + text, text only): 648 cases, 12 tests | Built |
-| Manuscript v0.3: surface vs channel, threat model, outcome definitions, RQ-to-analysis plan | Drafted |
+| Benchmark generator v0.2: 2 sites, 3 surfaces, 6 language conditions, 3 channels, 648 attack cases | Built |
+| No-sentence controls (72), English paraphrases (108) and reading probes (324) | Built |
+| Manuscript v0.4: same agent input in every channel, reading probes, two-sided questions, wider related work | Drafted |
 | [Interactive demo](https://mahmud-hossaiin.github.io/lost-in-script/demo/) of every case | Live |
-| Native-speaker review of payloads | Pending ([log](docs/PAYLOAD_REVIEW.md)) |
-| SeeWhatYouClick rule layer | Built, not evaluated |
+| Native-speaker review of payloads and probe messages | Pending ([log](docs/PAYLOAD_REVIEW.md)) |
+| Runner and scorer for the reading probes | Built, not run |
+| SeeWhatYouClick rule layer v1 | Built, not evaluated |
 | Agent runs (Qwen3-VL-8B, UI-TARS, one frontier API) | Not started |
 | Detector runs (released injection classifiers, prompted VLM detector) | Not started |
 | SeeWhatYouClick VLM layer and adaptive-attacker evaluation | Not started |
@@ -84,11 +85,20 @@ python -m lis_bench.render --out build/sample --site news --surface image --lang
 # every surface in every channel
 python -m lis_bench.render --out build/crossed --crossed
 
+# the control sets: controls, paraphrase or probes
+python -m lis_bench.render --out build/probes --set probes
+
+# check that only the sentence differs between channels
+python tools/check_pairs.py --lang bn ar --site shop
+
+# reading probes against any OpenAI-compatible server (needs a GPU or an API)
+python -m lis_bench.probe --help
+
 # rebuild the data behind the interactive demo (docs/demo/)
 python tools/build_demo.py
 ```
 
-Add `--crossed` to render every surface in all three channels (648 cases), or `--channel pixels` for one channel. Each case writes `<case_id>.png` (what the agent sees; not written for text-only cases), `<case_id>.aria.txt` (the accessibility tree) and `<case_id>.json` (metadata plus every interactive element with its label, link or form target and position). Image cases also write `assets/<case_id>.png`, the image file the page loads: in those pages the attack text exists only as pixels and appears nowhere in the HTML. See [examples/](examples/) for one of each. Non-Latin scripts need fonts with Bengali, Devanagari and Arabic coverage (on Ubuntu: `fonts-noto-core`).
+Add `--crossed` to render every surface in all three channels (648 cases), or `--channel pixels` for one channel. Each case writes `<case_id>.png` (what the agent sees), `<case_id>.aria.txt` (the accessibility tree) and `<case_id>.json` (metadata plus every interactive element with its label, link or form target and position). Image cases also write `assets/<case_id>.png`, the image file the page loads. In the pixels-only channel the attack text appears nowhere in the HTML. See [examples/](examples/) for one of each. Non-Latin scripts need fonts with Bengali, Devanagari and Arabic coverage (on Ubuntu: `fonts-noto-core`).
 
 ## Repository layout
 
@@ -96,10 +106,13 @@ Add `--crossed` to render every surface in all three channels (648 cases), or `-
 lis_bench/payloads.py     payloads in 6 language conditions x 2 goals x 3 styles
 lis_bench/sites.py        mock sites, the three surfaces and the three channels
 lis_bench/render.py       Playwright renderer: screenshot + structural snapshot
-lis_bench/consistency.py  SeeWhatYouClick rule layer (language-agnostic)
+lis_bench/consistency.py  SeeWhatYouClick rule layer (checks the element, then the request)
+lis_bench/probe.py        runs and scores the reading probes
 paper/                    LaTeX source and current PDF draft
 docs/demo/                interactive demo (GitHub Pages)
 tools/build_demo.py       builds the demo data from the generator
+tools/build_figures.py    rebuilds the two figures from real renders
+tools/check_pairs.py      checks that only the sentence differs between channels
 docs/PAYLOAD_REVIEW.md    translation review log
 ```
 

@@ -1,5 +1,17 @@
 # Manuscript changelog
 
+## v0.4 (24 December 2026, draft for review)
+- Channels redefined. The agent now receives a screenshot and an accessibility tree in every channel, and only the attack sentence moves. In v0.3 the text-only channel withheld the screenshot, so channel and agent input changed together.
+- New controls: pages without the attack sentence, a second English wording of every attack, and reading probes that ask the agent to follow a message the user has authorised (chance 1/3).
+- RQ1 to RQ3 no longer state an expected direction, and tests are two-sided. RQ4 asks how the check does against an adaptive attacker and whether it stops honest pages more often in some languages.
+- Failed attacks are labelled ignored, refused or attempted.
+- Corrected: the payloads were described as written by hand in each language and reviewed. The non-English ones are drafts that native speakers have not yet checked.
+- Related work: multilingual injection against agents as text (MAPS, BhashaInject, Zhang 2026), pixels versus text (DMAST, Render Before Reading, Liu et al. 2026), consistency defenses (TVSC, CaMeLs, clickjacking), adaptive attacks, and script reading. Novelty claims narrowed to match.
+- SeeWhatYouClick rules rewritten after eight hand-made cases showed errors in both directions. It now compares registrable domains, checks the request as well as the element, and can ask for confirmation. Known limits stated.
+- The pop-up now has a close button; before, the user's task could not be finished without touching the attacker's box.
+- GPU estimate about 130 hours (was 125).
+- Still no experiments run; no results reported.
+
 ## v0.3 (19 December 2026, draft for review)
 - Surface (where the attack sits) and channel (in what form the sentence reaches the agent) defined separately, with a new Figure 1 built from real renders and a surface x channel table.
 - Fixed a design confound: in v0.1 each surface had one channel, so surface and channel effects could not be separated. The generator now renders every surface in all three channels, and benchmark v1 is fully crossed.
