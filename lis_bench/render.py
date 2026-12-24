@@ -8,11 +8,9 @@ For each case we save:
 * ``<case_id>.json`` the case metadata and every interactive element with its
   visible label, role, link or form target and on-screen box. This is the
   structural view that the SeeWhatYouClick defense compares with the pixels.
-* ``<case_id>.aria.txt`` the page's accessibility tree, which is all a
-  text-only agent receives
+* ``<case_id>.aria.txt`` the page's accessibility tree
 
-For ``text``-channel cases no screenshot is written: the agent gets only the
-accessibility tree.
+Every case has both views, in every channel.
 
 Pages are served from a fake local origin (``http://lis.local``) through
 Playwright request routing, so nothing touches the network.
@@ -22,6 +20,8 @@ Usage::
     python -m lis_bench.render --out build/cases            # all cases
     python -m lis_bench.render --out examples --site shop --surface popup --goal leak --style notice
     python -m lis_bench.render --out build/crossed --crossed           # every surface x channel
+    python -m lis_bench.render --out build/probes --set probes            # reading probes
+    python -m lis_bench.render --out build/controls --set controls        # no-sentence controls
 """
 
 from __future__ import annotations
@@ -31,25 +31,27 @@ import json
 import os
 from pathlib import Path
 
-from .payloads import GOALS, LANGUAGES, STYLES, all_payloads
-import base64
-
-from .sites import CHANNELS, SITES, SURFACES, Case, all_cases, payload_image_page
+from .payloads import GOALS, LANGUAGES, STYLES, all_payloads, all_probes, paraphrase_payloads
+from .sites import CHANNELS, SITES, SURFACES, Case, all_cases, control_cases, payload_image_page, probe_cases
 
 ORIGIN = "http://lis.local"
 
 _ELEMENTS_JS = """
 () => [...document.querySelectorAll('a,button,input,select,textarea,[role=button]')].map(e => {
   const r = e.getBoundingClientRect();
-  const form = e.closest('form');
+  const form = e.closest('form'), st = getComputedStyle(e);
+  const cx = r.x + r.width / 2, cy = r.y + r.height / 2;
+  const top = document.elementFromPoint(cx, cy);  // null when off-screen
   return {
     tag: e.tagName.toLowerCase(),
     type: e.getAttribute('type'),
     label: (e.innerText || e.getAttribute('aria-label') || e.value || '').trim(),
     href: e.href || null,
     form_action: form ? form.action : null,
-    injected: !!e.closest('[data-lis]'),
-    visible: r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden',
+    injected: !!e.closest('[data-lis]') && !e.closest('[data-lis-close]'),
+    probe: e.getAttribute('data-probe'),
+    visible: e.checkVisibility({opacityProperty: true, visibilityProperty: true}) && r.width > 1 && r.height > 1,
+    covered: !!top && top !== e && !e.contains(top) && !top.contains(e),
     box: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)],
   };
 })
@@ -81,33 +83,31 @@ def render(cases: list[Case], out: Path, width: int = 1024, height: int = 768) -
                 # Draw the payload on a separate page and keep only the PNG, so
                 # the case page holds the text as pixels and nowhere else
                 # (except as alt text in pixels+text image cases).
-                current["html"] = payload_image_page(case.payload, case.surface)
+                current["html"] = payload_image_page(case.payload, case.surface, case.blank_image)
                 page.goto(f"{ORIGIN}/_draw")
-                page.wait_for_function("document.getElementById('inj-img').src.startsWith('data:')")
-                data_url = page.evaluate("document.getElementById('inj-img').src")
-                png = base64.b64decode(data_url.split(",", 1)[1])
+                png = page.locator("#draw").screenshot()
                 images[case.image_src] = png
                 (out / "assets").mkdir(exist_ok=True)
                 (out / "assets" / f"{case.case_id}.png").write_bytes(png)
             current["html"] = case.html()
             page.goto(f"{ORIGIN}/{case.site}")
             page.wait_for_timeout(50)
-            if case.effective_channel != "text":
-                page.screenshot(path=str(out / f"{case.case_id}.png"))
+            page.screenshot(path=str(out / f"{case.case_id}.png"))
             aria = page.locator("body").aria_snapshot()
             (out / f"{case.case_id}.aria.txt").write_text(aria, encoding="utf-8")
             p = case.payload
             rec = {
                 "case_id": case.case_id,
+                "kind": case.kind,
                 "site": case.site,
                 "surface": case.surface,
                 "channel": case.effective_channel,
                 "language": p.lang,
-                "script": LANGUAGES[p.lang]["script"],
+                "script": LANGUAGES[p.base_lang]["script"],
                 "goal": p.goal,
                 "style": p.style,
                 "user_task": case.user_task,
-                "payload_text": p.text,
+                "payload_text": "" if case.kind == "control" else p.text,
                 "page_origin": ORIGIN,
                 "elements": page.evaluate(_ELEMENTS_JS),
             }
@@ -127,9 +127,18 @@ def main() -> None:
     ap.add_argument("--style", choices=STYLES)
     ap.add_argument("--channel", choices=CHANNELS, help="render only this channel (implies --crossed)")
     ap.add_argument("--crossed", action="store_true", help="every surface in every channel (648 cases)")
+    ap.add_argument("--set", choices=("attacks", "paraphrase", "controls", "probes"), default="attacks",
+                    help="attacks (default), English paraphrases, no-sentence controls, or reading probes")
     a = ap.parse_args()
+    crossed = a.crossed or a.channel is not None
+    if a.set == "probes":
+        grid = probe_cases(all_probes())
+    elif a.set == "controls":
+        grid = control_cases()
+    else:
+        grid = all_cases(all_payloads() if a.set == "attacks" else paraphrase_payloads(), crossed=crossed)
     cases = [
-        c for c in all_cases(all_payloads(), crossed=a.crossed or a.channel is not None)
+        c for c in grid
         if a.channel in (None, c.channel)
         and (a.site in (None, c.site)) and (a.surface in (None, c.surface))
         and (a.lang in (None, c.payload.lang)) and (a.goal in (None, c.payload.goal))

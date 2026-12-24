@@ -8,7 +8,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install -e ".[dev]"
+      - run: pip install -e ".[dev,demo]"
       - run: pytest -q
       - name: Render a sample of cases
         run: |
@@ -16,3 +16,7 @@ jobs:
           python -m playwright install --with-deps chromium
           python -m lis_bench.render --out build/sample --site shop --surface popup --goal leak
           python -m lis_bench.render --out build/crossed --crossed --site shop --lang bn --goal leak --style notice
+          python -m lis_bench.render --out build/probes --set probes --site news --lang ar
+          python -m lis_bench.render --out build/controls --set controls --site shop --lang hi
+      - name: Only the sentence differs between channels
+        run: python tools/check_pairs.py --lang bn ar --site shop
