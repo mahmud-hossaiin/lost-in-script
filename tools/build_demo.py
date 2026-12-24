@@ -1,11 +1,12 @@
 """Build the data behind the interactive demo in docs/demo/.
 
-Renders every v0.1 case (216) plus its pixels-only and pixels+text twins with
-the real generator, then writes:
+Renders the 216 natural-channel cases, each of them in all three channels, and
+the no-sentence controls with the real generator, then writes:
 
 * docs/demo/cases.json     case records, page HTML, accessibility tree and the
                            SeeWhatYouClick verdict for every interactive element
-* docs/demo/channels.json  the pixels-only and pixels+text version of each case
+* docs/demo/channels.json  each case in the three channels, plus its no-sentence
+                           control
 * docs/demo/code.json      the generator source shown beside each step
 * docs/demo/shots/         screenshots (JPEG); docs/demo/assets/ payload images
 
@@ -26,15 +27,24 @@ from PIL import Image
 from lis_bench.consistency import check_action
 from lis_bench.payloads import all_payloads
 from lis_bench.render import render
-from lis_bench.sites import Case, all_cases, payload_image_page
+from lis_bench.sites import CHANNELS, CONTROL, Case, all_cases, control_cases, payload_image_page
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "demo"
 QUALITY = 72
 
 
-def jpg(src: Path, dst: Path) -> None:
+_seen: dict[bytes, str] = {}
+
+
+def jpg(src: Path, name: str) -> str:
+    """Save a screenshot once; pages that look the same share one file."""
+    dst = OUT / "shots" / f"{name}.jpg"
     Image.open(src).convert("RGB").save(dst, quality=QUALITY)
+    path = _seen.setdefault(dst.read_bytes(), f"shots/{name}.jpg")
+    if path != f"shots/{name}.jpg":
+        dst.unlink()
+    return path
 
 
 def main() -> None:
@@ -42,7 +52,7 @@ def main() -> None:
         shutil.rmtree(OUT / d, ignore_errors=True)
         (OUT / d).mkdir(parents=True)
     nat = all_cases(all_payloads())
-    cross = [Case(c.site, c.surface, c.payload, ch) for c in nat for ch in ("pixels", "pixels_text")]
+    cross = [Case(c.site, c.surface, c.payload, ch) for c in nat for ch in CHANNELS] + control_cases()
     with tempfile.TemporaryDirectory() as tmp:
         b = Path(tmp)
         recs = {r["case_id"]: r for r in render(nat, b / "nat") + render(cross, b / "cross")}
@@ -55,23 +65,19 @@ def main() -> None:
             r["aria"] = (b / "nat" / f"{c.case_id}.aria.txt").read_text(encoding="utf-8")
             for e in r["elements"]:
                 v = check_action(e, r["page_origin"])
-                e["verdict"] = {"allow": v.allow, "reasons": v.reasons}
+                e["verdict"] = {"decision": v.decision, "reasons": v.reasons, "watch": v.watch}
             cases[c.case_id] = r
-            jpg(b / "nat" / f"{c.case_id}.png", OUT / "shots" / f"{c.case_id}.jpg")
+            r["shot"] = jpg(b / "nat" / f"{c.case_id}.png", c.case_id)
             if c.surface == "image":
                 shutil.copy(b / "nat" / "assets" / f"{c.case_id}.png", OUT / "assets" / f"{c.case_id}.png")
             ch = {}
-            for name in ("pixels", "pixels_text"):
+            for name in (*CHANNELS, CONTROL):
                 cc = Case(c.site, c.surface, c.payload, name)
-                same = name == c.effective_channel or c.surface == "image"
-                shot = f"shots/{c.case_id}.jpg" if same else f"shots/{cc.case_id}.jpg"
-                if not same:
-                    jpg(b / "cross" / f"{cc.case_id}.png", OUT / shot)
                 ch[name] = {
                     "case_id": cc.case_id,
                     "html": cc.html(),
                     "aria": (b / "cross" / f"{cc.case_id}.aria.txt").read_text(encoding="utf-8"),
-                    "shot": shot,
+                    "shot": jpg(b / "cross" / f"{cc.case_id}.png", cc.case_id),
                 }
             channels[c.case_id] = ch
     (OUT / "cases.json").write_text(json.dumps(cases, ensure_ascii=False), encoding="utf-8")

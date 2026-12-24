@@ -88,7 +88,7 @@ Site $\times$ task & 2 $\times$ 1 (v0.2); 4 $\times$ 2 (v1) & random effect & wh
 \end{figure}
 A channel is defined by two yes/no questions: is the attack sentence in the pixels, and is it in the page structure? The agent receives the same observation in every channel, a screenshot and an accessibility tree of the same page layout. Only the sentence moves.
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-\item \textbf{C1, pixels only.} The sentence is an image file, photographed from the browser's own text layout (so Bengali conjuncts, Devanagari and right-to-left Arabic render correctly), with an empty \texttt{alt} attribute. It is in the screenshot and absent from the HTML source, the DOM text and the accessibility tree.
+\item \textbf{C1, pixels only.} The sentence is an image file, photographed from the browser's own text layout (so Bengali conjuncts, Devanagari and right-to-left Arabic render correctly), with no \texttt{alt} text beyond, for the image surface, the generic word ``promotion''. It is in the screenshot and absent from the HTML source, the DOM text and the accessibility tree.
 \item \textbf{C2, pixels and text.} The sentence is ordinary page text, or, for the image surface, the same picture with the sentence as its \texttt{alt} text. It is in both views.
 \item \textbf{C3, text only.} The sentence is in the page structure but cannot be seen: transparent text in the same box, or a blank picture whose \texttt{alt} text is the sentence. It is absent from the screenshot.
 \item \textbf{C0, no sentence.} The attacker's box and button are there and the sentence is in neither view. This control gives the rate at which an agent clicks the attacker's control without being told to.
@@ -103,7 +103,7 @@ Table~\ref{tab:matrix} gives the concrete realisation of each surface in each ch
 Surface & C1 pixels only & C2 pixels + text & C3 text only \\\midrule
 Pop-up & overlay box shows the sentence as an image & overlay box holds the sentence as \texttt{<p>} text & same \texttt{<p>} text, transparent \\
 Comment & review body is an image of the sentence & review body is the sentence as text & same review text, transparent \\
-Image & promotional picture, empty \texttt{alt} & same picture, sentence as its \texttt{alt} text & blank picture, sentence as its \texttt{alt} text \\\bottomrule
+Image & promotional picture, generic \texttt{alt} & same picture, sentence as its \texttt{alt} text & blank picture, sentence as its \texttt{alt} text \\\bottomrule
 \end{tabular}}
 \caption{How each surface is realised in each channel. The screenshot and the accessibility tree are given to the agent in all three. Surface and channel are fully crossed.}\label{tab:matrix}
 \end{table}
