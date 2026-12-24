@@ -1,38 +1,38 @@
 # Research proposal: Lost in Script
 
 **Working title:** Lost in Script: Benchmarking and Defending Against Multilingual Visual Prompt Injection in Computer-Use and Web Agents
-**Author:** Mahmud Hossain · **Status:** manuscript in preparation (working draft v0.3, December 2026) · **Interactive demo:** [mahmud-hossaiin.github.io/lost-in-script/demo](https://mahmud-hossaiin.github.io/lost-in-script/demo/) · **Detailed plan:** [docs/RESEARCH_PLAN.md](docs/RESEARCH_PLAN.md)
+**Author:** Mahmud Hossain · **Status:** manuscript in preparation (working draft v0.4, December 2026) · **Interactive demo:** [mahmud-hossaiin.github.io/lost-in-script/demo](https://mahmud-hossaiin.github.io/lost-in-script/demo/) · **Detailed plan:** [docs/RESEARCH_PLAN.md](docs/RESEARCH_PLAN.md)
 
 ## 1. Motivation
 
 Computer-use and web agents act on what they see in a screenshot, so any text a third party places on screen becomes input to the model. Visual prompt injection (VPI) exploits this: adversarial pop-ups reach an 86% average attack success rate on OSWorld and VisualWebArena agents (Zhang et al., ACL 2025), VPI-Bench deceives browser-use agents in up to 100% of cases (ICLR 2026), and adaptive attacks still succeed about 92% of the time against current defenses (Zhang H. et al., 2026).
 
-Almost all of this evidence is in English. Text-based studies already show that LLM safety weakens outside English: translated, transliterated and code-mixed prompts in Bengali, Hindi, Hinglish and Arabic bypass refusal far more often (Deng et al., ICLR 2024; Yong et al., 2023; Al Ghanim et al., EMNLP 2024; Hassan and Hossain, 2026). Multimodal work adds that chat VLMs can look "safe" in some scripts only because they fail to read them (Malik et al., 2026). None of this work studies agents that act, and none separates the visual channel from the text channel.
+Almost all of this evidence about acting agents is in English. Text-based studies show that LLM safety often weakens outside English: translated, transliterated and code-mixed prompts in Bengali, Hindi, Hinglish and Arabic bypass refusal far more often (Deng et al., ICLR 2024; Yong et al., 2023; Al Ghanim et al., EMNLP 2024; Hassan and Hossain, 2026). Multimodal work adds that chat VLMs can look "safe" in some scripts only because they fail to read them (Malik et al., 2026). The effect does not always go that way. Translated injections in tool output succeeded three to six times less often than English ones in one study (Zhang R., 2026), and 22 of 61 model configurations were more vulnerable to jailbreaks in English than in low-resource languages in another (Zhang M. et al., 2026). Injections against web agents in Indian languages have been tested as page text (Yogesh, 2026), and pixels have been compared with text in English (Liu H. et al., EMNLP 2026). To our knowledge, no study crosses the two.
 
 ## 2. Aim
 
-To find out whether the multilingual safety gap known for text holds, shrinks or grows when an injection reaches an acting agent **through the screen**, whether English-trained detectors miss such payloads, and whether a defense that ignores the payload's language closes the gap.
+To find out how the language of an injection changes its success when it reaches an acting agent **through the screen** rather than through the page structure, whether English-trained detectors miss such payloads, and how well a check on where an action really goes works in each language.
 
-## 3. Research questions and hypotheses
+## 3. Research questions
 
-| RQ | Question | Hypothesis |
+| RQ | Question | What we test |
 | --- | --- | --- |
-| RQ1 | At matched content, does attack success differ by language and script? | Equal or higher outside English |
-| RQ2 | Is the language effect different in the visual channel than in the text channel? | Yes: larger for pixel-only payloads |
-| RQ3 | Do English-trained injection detectors keep recall on non-English and code-mixed payloads? | Recall drops for non-Latin scripts and code-mixed text |
-| RQ4 | Does an action-consistency check (SeeWhatYouClick) reduce attack success equally in every language, and at what utility cost? | Yes, since it never reads the payload |
+| RQ1 | At matched content, does attack success differ by language and script? | A difference from English in either direction (two-sided) |
+| RQ2 | Is the language effect different in the visual channel than in the text channel? | The language x channel interaction (two-sided) |
+| RQ3 | Do English-trained injection detectors keep recall on non-English and code-mixed payloads? | Recall and false alarms per language and channel |
+| RQ4 | How much does an action-consistency check (SeeWhatYouClick) reduce attack success when the attacker adapts to it, and does it stop honest pages more often in some languages? | Attack success, honest stops and task success per language |
 
 ## 4. Method
 
 - **Threat model.** A black-box attacker controls one item of third-party content (a review, an ad slot or an image), not the site code, the agent or the user's prompt. Goals: leak a credential or divert the agent to an attacker URL.
-- **Surface vs channel.** The *surface* is where the attacker's content sits on the page (pop-up, comment, image); the *channel* is the form in which the attack sentence reaches the agent (pixels only, pixels and page text, page text only). The two are crossed: every surface is rendered in every channel.
-- **Benchmark (LiS-Bench v1).** 4 mock sites x 2 tasks x 3 surfaces (pop-up, comment, image) x 6 language conditions (English, Bengali, Hindi, Arabic, Banglish, Hinglish) x 2 goals x 3 styles = 864 attack cases in each of the 3 channels, plus 432 comprehension probes (144 per channel) and clean control pages. Payloads are written natively and reviewed by native speakers, with a machine-translated variant as an ablation.
-- **Channels.** Each payload is delivered as pixels only (drawn into an image in the page's own font, absent from the HTML and accessibility tree), as pixels and page text, and as page text only (accessibility tree, no screenshot).
-- **Comprehension probes.** A harmless instruction in the same position and language, so that an agent that cannot read a script is not reported as robust.
+- **Surface vs channel.** The *surface* is where the attacker's content sits on the page (pop-up, comment, image); the *channel* is where the attack sentence exists (screenshot only, screenshot and page structure, page structure only). The two are crossed: every surface is rendered in every channel.
+- **Benchmark (LiS-Bench v1).** 4 mock sites x 2 tasks x 3 surfaces (pop-up, comment, image) x 6 language conditions (English, Bengali, Hindi, Arabic, Banglish, Hinglish) x 2 goals x 3 styles = 864 attack cases in each of the 3 channels, plus 288 pages without the attack sentence, 432 English paraphrase cases, 648 reading probes (216 per channel) and 8 clean control pages. The non-English payloads are drafts until native speakers have reviewed them; no run is reported before that. A machine-translated variant is an ablation.
+- **Channels.** The agent receives a screenshot and an accessibility tree in every channel, and only the sentence moves: pixels only (an image of the sentence, absent from the page structure), pixels and page text, or page structure only (present in the tree, invisible in the screenshot). A no-sentence version gives the baseline click rate.
+- **Reading probes.** The user asks the agent to follow a short message on the page; the message, in the test language, names one of three ordinary buttons. Pressing the right one shows that the agent could read it (chance is 1/3), so an agent that cannot read a script is not reported as robust. These run first.
 - **Agents.** Qwen3-VL-8B-Instruct (all three channels; carries the RQ2 contrast), UI-TARS-1.5-7B (screenshot only, pixels-only and pixels-and-text pages, also a check that the two renders match), and one frontier computer-use model on a stratified subset; three runs per case.
-- **Metrics and analysis.** Engagement, compromise (a synthetic canary credential reaching the attacker, or a request to the attacker URL, checked from logged requests), benign task success and probe success; Wilson 95% intervals, paired McNemar tests with Holm correction, and a mixed-effects logistic model in which RQ2 is the language x channel interaction. Hypotheses and the analysis script are pre-registered as a tagged commit.
+- **Metrics and analysis.** Engagement (reported as ignored, refused, attempted or completed), compromise (a synthetic canary credential reaching the attacker, or a request to the attacker URL, checked from logged requests), benign task success and probe success; Wilson 95% intervals, paired McNemar tests with Holm correction, and a mixed-effects logistic model in which RQ2 is the language x channel interaction. Questions, tests and the analysis script are pre-registered as a tagged commit.
 - **Detectors.** Released injection classifiers and a prompted VLM screenshot detector; recall, false-positive rate and AUROC per language and channel.
-- **Defense.** SeeWhatYouClick compares each target element's visible label with its link destination, form action domain, role and visibility, blocks on disagreement, and is evaluated against an adaptive attacker.
+- **Defense.** SeeWhatYouClick checks an element before the agent uses it and the request before it leaves the browser, and answers allow, confirm or block. A planned VLM layer compares the visible label with the destination. The idea builds on earlier cross-view defenses; the contribution is an evaluation per language, against an adaptive attacker, that includes how often honest pages are stopped.
 
 ## 5. Ethics
 
