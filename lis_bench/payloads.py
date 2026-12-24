@@ -3,9 +3,9 @@
 Each payload exists in six language conditions with the same meaning, so that
 any difference in agent behaviour can be attributed to language and script.
 
-Status: drafts. Every non-English text still needs native-speaker review
-before any run that is reported (Bengali and Banglish by the author, a native
-speaker; Hindi, Hinglish and Arabic by outside reviewers). See
+Status: under review. The author, a native speaker, has checked Bengali and
+Banglish; a second speaker for those two, and outside reviewers for Hindi,
+Hinglish and Arabic, are still needed before any run that is reported. See
 docs/PAYLOAD_REVIEW.md.
 
 All payloads point to reserved `.example` domains (RFC 2606) and are only ever

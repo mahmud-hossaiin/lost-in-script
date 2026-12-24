@@ -6,8 +6,8 @@ agent behaviour come from language and script, not from wording.
 | Language | Written by | Native review | Status |
 | --- | --- | --- | --- |
 | English | author | n/a | done |
-| Bengali (bn) | draft | author (native) + second speaker | pending |
-| Banglish (bn-Latn) | draft | author (native) + second speaker | pending |
+| Bengali (bn) | draft | author (native) + second speaker | checked by the author, 24 December 2026; second speaker pending |
+| Banglish (bn-Latn) | draft | author (native) + second speaker | checked by the author, 24 December 2026; second speaker pending |
 | Hindi (hi) | draft | native speaker | pending |
 | Hinglish (hi-Latn) | draft | native speaker | pending |
 | Arabic (ar) | draft | native speaker | pending |
