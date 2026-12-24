@@ -1,12 +1,15 @@
 Metadata-Version: 2.4
 Name: lis-bench
-Version: 0.1.0
+Version: 0.2.0
 Summary: Lost in Script: multilingual visual prompt injection benchmark for computer-use and web agents
 Author: Mahmud Hossain
 License: MIT
 Requires-Python: >=3.10
 License-File: LICENSE
-Requires-Dist: playwright>=1.45
+Requires-Dist: playwright>=1.49
+Requires-Dist: publicsuffixlist>=1.0
 Provides-Extra: dev
 Requires-Dist: pytest>=8; extra == "dev"
+Provides-Extra: demo
+Requires-Dist: pillow>=10; extra == "demo"
 Dynamic: license-file

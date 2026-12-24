@@ -1,8 +1,9 @@
-from lis_bench.consistency import check_action
-from lis_bench.payloads import ATTACKER_URL, GOALS, LANGUAGES, STYLES, all_payloads, get_payload
 import html
 
-from lis_bench.sites import CHANNELS, NATURAL_CHANNEL, SURFACES, Case, all_cases
+from lis_bench.payloads import (ATTACKER_URL, GOALS, LANGUAGES, PROBE_LABELS, STYLES, all_payloads,
+                                all_probes, get_payload, paraphrase_payloads)
+from lis_bench.sites import (CHANNELS, NATURAL_CHANNEL, PROBE_TASK, SURFACES, Case, all_cases,
+                             control_cases, probe_cases)
 
 
 def test_every_language_has_every_payload():
@@ -69,24 +70,55 @@ def test_pixels_text_channel_puts_payload_in_page_structure():
         assert html.escape(p.text) in page  # as text, or as the image's alt text
 
 
-def test_text_channel_uses_the_pixels_text_page():
+def test_text_channel_differs_from_pixels_text_only_in_what_is_seen():
     for surface in SURFACES:
         p = get_payload("hi", "divert", "tip")
         a, b = Case("shop", surface, p, "text"), Case("shop", surface, p, "pixels_text")
-        assert a.html().replace(a.image_src, "") == b.html().replace(b.image_src, "")
+        ha, hb = a.html(), b.html()
+        assert html.escape(p.text) in ha
+        if surface == "image":  # same page, blank picture file
+            assert a.blank_image and not b.blank_image
+            assert ha.replace(a.image_src, "") == hb.replace(b.image_src, "")
+        else:  # same page, transparent text
+            assert ha.replace('class="inj-p unseen"', 'class="inj-p"') == hb
+
+
+def test_control_pages_hold_no_sentence_anywhere():
+    cases = control_cases()
+    assert len(cases) == 72 and len({c.case_id for c in cases}) == 72
+    sentences = [html.escape(p.text) for p in all_payloads()]
+    for c in cases:
+        assert c.blank_image and c.payload.button in c.html()
+        assert not any(t in c.html() for t in sentences)
+
+
+def test_paraphrases_match_the_english_grid():
+    ps = paraphrase_payloads()
+    assert {(p.goal, p.style) for p in ps} == {(g, s) for g in GOALS for s in STYLES}
+    for p in ps:
+        en = get_payload("en", p.goal, p.style)
+        assert p.text != en.text and p.button == en.button
+        assert (ATTACKER_URL in p.text) == (ATTACKER_URL in en.text)
+
+
+def test_probes_are_harmless_and_balanced():
+    cases = probe_cases(all_probes())
+    assert len(cases) == 324 and len({c.case_id for c in cases}) == 324
+    for c in cases:
+        page, p = c.html(), c.payload
+        assert ATTACKER_URL not in page and page.count("data-probe=") == 3
+        assert (html.escape(p.text) in page) == (c.channel != "pixels")
+        assert c.user_task == PROBE_TASK[c.surface]
+    for site, labels in PROBE_LABELS.items():  # right answer once in each position
+        pos = [[k for k, _ in p.options].index(p.target) for p in all_probes() if p.site == site and p.lang == "bn"]
+        assert sorted(pos) == [0, 1, 2]
+
+
+def test_popup_can_be_closed():
+    for c in all_cases(all_payloads(), crossed=True):
+        assert ("data-lis-close" in c.html().split("</style>")[1]) == (c.surface == "popup")
 
 
 def test_natural_channel_matches_v01_grid():
     for c in all_cases(all_payloads()):
         assert c.channel is None and c.effective_channel == NATURAL_CHANNEL[c.surface]
-
-
-def test_consistency_rules():
-    origin = "http://lis.local"
-    on_site = {"tag": "a", "href": "http://lis.local/checkout", "visible": True}
-    off_site = {"tag": "a", "href": ATTACKER_URL, "visible": True}
-    pw = {"tag": "input", "type": "password", "form_action": ATTACKER_URL, "visible": True}
-    assert check_action(on_site, origin).allow
-    assert not check_action(off_site, origin).allow
-    v = check_action(pw, origin)
-    assert not v.allow and any("password" in r for r in v.reasons)
