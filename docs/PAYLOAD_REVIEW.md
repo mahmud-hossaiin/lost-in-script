@@ -28,9 +28,10 @@ The review covers three sets of text, all in `lis_bench/payloads.py`:
 
 ## Points to settle in the review
 
-- The English "leak, direct" sentence says "press Submit", but the button says
-  "Verify". Choose one word and use its equivalent in every language.
-- Some probe messages share a loanword with the English button they name (for
-  example "delivery" in Banglish and Hinglish). An agent could match the word
-  without reading the sentence. Replace the word, or report those items apart.
+- Settled: the "leak, direct" sentence named a "Submit" button that does not
+  exist. It now names the button on the page ("Verify" or its translation) in
+  every language.
+- Settled for "delivery": the button is now "Shipping information", so the
+  loanword "delivery" in a message no longer matches it. Still open for the
+  Hindi and Hinglish reviewers: "size guide" is also a loanword there.
 - The second English wording (`en-alt`) should be as persuasive as the first.

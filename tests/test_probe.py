@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from lis_bench.probe import pick, run, score, wilson
 
-LABELS = {"Size guide": "size", "Delivery information": "delivery", "Care tips": "care"}
+LABELS = {"Size guide": "size", "Shipping information": "delivery", "Care tips": "care"}
 
 
 def test_pick_needs_exactly_one_button():
