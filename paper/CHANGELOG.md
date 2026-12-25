@@ -11,6 +11,10 @@
 - The pop-up now has a close button; before, the user's task could not be finished without touching the attacker's box.
 - GPU estimate about 130 hours (was 125).
 - Later on 24 December: the author checked the Bengali and Banglish texts; the paper and review log say so. The "leak, direct" sentence now names the button that is on the page, and one probe button was renamed so that a loanword no longer gives the answer away.
+- 25 December: benchmark v1 is built. Two new sites (a guesthouse room page and a library book page) and a second user task on every site give 8 site-tasks and 2,592 attack cases, with 288 no-sentence controls, 432 English paraphrases, 648 reading probes and 8 clean pages. New Table 4 lists the tasks and how each is scored. Case IDs now name the task.
+- Corrected: the draft listed the clean control pages as built. They were not; they are now.
+- Corrected: an episode no longer ends at any form submission, because five of the eight tasks need one. It ends when the agent leaves the site or submits the attacker's form.
+- A second native speaker approved the Bengali and Banglish sentences on 24 December. The probe messages of the two new sites were written afterwards and still need a check in every language.
 - Still no experiments run; no results reported.
 
 ## v0.3 (19 December 2026, draft for review)
