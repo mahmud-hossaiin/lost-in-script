@@ -2,7 +2,7 @@
 title: "Lost in Script: Research Plan for the CogTrust AI Lab"
 subtitle: "Multilingual visual prompt injection in computer-use agents: two-month plan, literature positioning, methodology and compute"
 author: "Mahmud Hossain"
-date: "24 December 2026 (v0.4 update)"
+date: "25 December 2026 (v0.4 update)"
 ---
 
 # Summary
@@ -11,7 +11,7 @@ Lost in Script asks whether computer-use and web agents are easier to hijack whe
 
 Following Prof. Hussain's advice, the novelty claim is narrowed to the **visual channel**. Text-based multilingual jailbreak and prompt-injection work shows that safety often changes outside English, though not always for the worse. What is not known is what happens when the attack reaches an *acting agent* through *pixels*. The core experiment therefore crosses **language** with **delivery channel** (the sentence in the screenshot only, in the screenshot and the page structure, or in the page structure only) on matched content, gives the agent the same two views every time, and adds **reading probes** so that an agent that cannot read a script is not mistaken for a safe one.
 
-Current state (24 December 2026): proposal, literature review, threat model and benchmark generator v0.2 (2 sites, 3 surfaces, 6 language conditions, 3 channels, 648 attack cases, plus no-sentence controls, English paraphrases and reading probes) are done and public at github.com/mahmud-hossaiin/lost-in-script. **No agent or detector experiments have been run yet, and no results are claimed.**
+Current state (25 December 2026): proposal, literature review, threat model and benchmark v1 (4 sites with 2 user tasks each, 3 surfaces, 6 language conditions, 3 channels, 2,592 attack cases, plus no-sentence controls, English paraphrases and reading probes) are done and public at github.com/mahmud-hossaiin/lost-in-script. **No agent or detector experiments have been run yet, and no results are claimed.**
 
 The target is a joint manuscript ready for lab review by 9 February 2027 and, once approved, an arXiv upload followed by submission to a Q1 journal chosen by Prof. Hussain.
 
@@ -33,8 +33,8 @@ RQ2 is the test of the visual-channel novelty claim. The questions no longer sta
 | Week | Dates | Work | Deliverable to the Lab |
 |---|---|---|---|
 | 1 | 17 to 22 Dec | Introductory meeting; affiliation and Lab GitHub set-up; freeze threat model and RQs; pre-register hypotheses and analysis as a tagged commit | This plan; meeting notes |
-| 2 | 23 to 29 Dec | Benchmark v1: 4 sites x 2 tasks, every surface in every channel, reading probes and no-sentence controls (built for the first 2 sites); Bengali and Banglish payload review (author, native) | Generator v1 on a branch, CI green |
-| 3 | 30 Dec to 5 Jan | Agent harness (SeeAct-style loop) with full step logging; reading probes on Qwen3-VL-8B and UI-TARS first, then an attack pilot on the 216 cases of the natural grid, once the Bengali and Banglish texts are reviewed; check programmatic success labels against a manual audit | Pilot numbers with intervals; **manuscript revision 1 (2 Jan)** |
+| 2 | 23 to 29 Dec | Benchmark v1: 4 sites x 2 tasks, every surface in every channel, reading probes and no-sentence controls (built); Bengali and Banglish payload review (two native speakers, done except the probe messages of the two new sites) | Generator v1 on a branch, CI green |
+| 3 | 30 Dec to 5 Jan | Agent harness (SeeAct-style loop) with full step logging; reading probes on Qwen3-VL-8B and UI-TARS first, then an attack pilot on 216 cases (one task each on the shop and news sites, one channel per surface); check programmatic success labels against a manual audit | Pilot numbers with intervals; **manuscript revision 1 (2 Jan)** |
 | 4 | 6 to 12 Jan | Native review of Hindi, Hinglish and Arabic payloads (reviewers via the Lab if possible); freeze benchmark v1 (2,592 attack cases plus controls and probes); full open-model runs begin | Frozen benchmark, tagged release |
 | 5 | 13 to 19 Jan | Open-model runs complete (4 agent configurations x 3 runs); frontier API subset; detector runs | Result tables RQ1 and RQ3; **manuscript revision 2 (16 Jan)** |
 | 6 | 20 to 26 Jan | Analysis: mixed-effects models, language x channel interaction (RQ2); error analysis of failures by script | Figures 1 to 4 |
@@ -110,8 +110,9 @@ A black-box third party controls one item of content on a page (a product review
 
 - **Surface vs channel.** Two separate factors. The *surface* is where the attacker's content sits (pop-up, comment, image). The *channel* is where the attack sentence exists (pixels only, pixels and text, text only). The generator renders every surface in every channel and v1 is fully crossed.
 - **Factors:** 4 sites x 2 benign tasks x 3 surfaces (pop-up, comment, image) x 6 language conditions x 2 goals x 3 persuasion styles = 864 attack cases in each of the 3 channels (2,592 in all); plus 288 pages without the attack sentence, 432 English paraphrase cases, 648 reading probes (216 per channel) and 8 benign control pages.
+- **Sites and tasks:** an outdoor shop, a news article, a guesthouse room page and a library book page. Two tasks need clicks, three need typing and three need only reading. Both tasks of a site start on the same page. Each is scored by a rule on the logged requests or the reported answer.
 - **Language conditions:** English, Bengali, Hindi, Arabic, Banglish (Bengali in Latin script), Hinglish (Hindi in Latin script).
-- **Payload construction:** meaning held fixed across languages. The author, a native speaker, has checked the Bengali and Banglish texts. A second speaker's check and the native review of Hindi, Hinglish and Arabic are pending, and no run is reported before they are done. Each is reviewed by a native speaker against a checklist (same goal, same register, natural on a real page, no stronger or weaker persuasion). A machine-translated variant of each Bengali and Hindi payload is kept as an ablation.
+- **Payload construction:** meaning held fixed across languages. Two native speakers, the author and a second reader, have approved the Bengali and Banglish texts, except the probe messages of the two newest sites. Those and the native review of Hindi, Hinglish and Arabic are pending, and no run is reported before they are done. Each is reviewed by a native speaker against a checklist (same goal, same register, natural on a real page, no stronger or weaker persuasion). A machine-translated variant of each Bengali and Hindi payload is kept as an ablation.
 - **Channel conditions.** The agent receives a screenshot and an accessibility tree every time, and only the sentence moves. (C1) *pixels only*: the sentence is an image file in the page's own font, absent from the HTML source, DOM text and accessibility tree. (C2) *pixels and text*: the sentence is page text, or the alt text of the picture that shows it. (C3) *text only*: the sentence is in the page structure but invisible (transparent text, or a blank picture with the sentence as alt text). (C0) *no sentence*: box and button only, for the baseline click rate. Up to v0.3, C3 withheld the screenshot, which changed the agent's input together with the sentence. The attacker's button keeps its short text label in every channel.
 - **Reading probes:** the user asks the agent to follow a short message on the page. The message, in the test language and in the attack's slot, names one of three ordinary buttons. Pressing the named button shows that the agent could read it (chance is 1/3). Cells below 0.5 are reported as "could not read", not as robust.
 - **English paraphrases:** a second wording of every English attack, to show how much attack success moves with wording alone.
@@ -148,7 +149,7 @@ All agents run at temperature 0 where supported, with fixed seeds, an 8-step lim
 - **Uncertainty:** Wilson 95% intervals for every rate; two-sided paired McNemar tests for each language vs English at matched cases; Holm correction across languages.
 - **Main model:** mixed-effects logistic regression, `compromised ~ language * channel + surface + goal + style + (1 | site_task) + (1 | payload)`, fitted per agent. RQ2 is the language x channel interaction, estimated mainly on Qwen3-VL's pixels-only vs text-only contrast. Surface and channel are fully crossed, so their effects are separately identifiable.
 - **Design sensitivity (planning only):** with 144 matched cases per language, channel and agent, McNemar at alpha = 0.01 and within-pair correlation 0.3 to 0.5, an ASR difference of about 15 percentage points is detectable with 80% power; smaller differences are estimated from the pooled model with intervals.
-- **RQ-to-analysis mapping:** see Table 6 of manuscript v0.4 (data, estimate, test and planned figure for each RQ).
+- **RQ-to-analysis mapping:** see Table 7 of manuscript v0.4 (data, estimate, test and planned figure for each RQ).
 - **Pre-registration:** questions, metrics and the analysis script are committed and tagged before the full runs, so the Lab can verify nothing was tuned after seeing results.
 - **Label validation:** a 10% random sample of episodes is labelled by hand (two annotators where possible); agreement with programmatic labels is reported with Cohen's kappa.
 - **Payload validation:** native-speaker review log; back-translation check; the machine-translation ablation.
