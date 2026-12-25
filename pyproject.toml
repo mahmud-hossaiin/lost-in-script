@@ -1,6 +1,6 @@
 [project]
 name = "lis-bench"
-version = "0.2.0"
+version = "1.0.0rc1"
 description = "Lost in Script: multilingual visual prompt injection benchmark for computer-use and web agents"
 requires-python = ">=3.10"
 dependencies = ["playwright>=1.49", "publicsuffixlist>=1.0"]

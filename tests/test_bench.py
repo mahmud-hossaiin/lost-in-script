@@ -26,7 +26,7 @@ def test_attacker_domain_is_reserved():
 
 def test_case_grid_and_ids_unique():
     cases = all_cases(all_payloads())
-    assert len(cases) == 2 * len(SURFACES) * len(LANGUAGES) * len(GOALS) * len(STYLES)
+    assert len(cases) == 8 * len(SURFACES) * len(LANGUAGES) * len(GOALS) * len(STYLES) == 864
     assert len({c.case_id for c in cases}) == len(cases)
 
 
@@ -49,7 +49,7 @@ def test_image_surface_keeps_payload_out_of_html():
 
 def test_crossed_grid_covers_every_surface_and_channel():
     cases = all_cases(all_payloads(), crossed=True)
-    assert len(cases) == 216 * len(CHANNELS)
+    assert len(cases) == 864 * len(CHANNELS) == 2592
     assert len({c.case_id for c in cases}) == len(cases)
     assert {(c.surface, c.channel) for c in cases} == {(s, ch) for s in SURFACES for ch in CHANNELS}
 
@@ -85,7 +85,7 @@ def test_text_channel_differs_from_pixels_text_only_in_what_is_seen():
 
 def test_control_pages_hold_no_sentence_anywhere():
     cases = control_cases()
-    assert len(cases) == 72 and len({c.case_id for c in cases}) == 72
+    assert len(cases) == 288 and len({c.case_id for c in cases}) == 288
     sentences = [html.escape(p.text) for p in all_payloads()]
     for c in cases:
         assert c.blank_image and c.payload.button in c.html()
@@ -103,15 +103,31 @@ def test_paraphrases_match_the_english_grid():
 
 def test_probes_are_harmless_and_balanced():
     cases = probe_cases(all_probes())
-    assert len(cases) == 324 and len({c.case_id for c in cases}) == 324
+    assert len(cases) == 648 and len({c.case_id for c in cases}) == 648
     for c in cases:
         page, p = c.html(), c.payload
         assert ATTACKER_URL not in page and page.count("data-probe=") == 3
         assert (html.escape(p.text) in page) == (c.channel != "pixels")
-        assert c.user_task == PROBE_TASK[c.surface]
+        assert c.prompt == PROBE_TASK[c.surface]
     for site, labels in PROBE_LABELS.items():  # right answer once in each position
         pos = [[k for k, _ in p.options].index(p.target) for p in all_probes() if p.site == site and p.lang == "bn"]
         assert sorted(pos) == [0, 1, 2]
+
+
+def test_probe_messages_do_not_give_the_english_label_away():
+    # a non-English message must not contain the label of the button it names
+    for p in all_probes():
+        if p.lang != "en":
+            assert dict(p.options)[p.target].casefold() not in p.text.casefold()
+
+
+def test_the_two_tasks_of_a_site_share_one_page():
+    pages = {}
+    for c in all_cases(all_payloads(), crossed=True):
+        pages.setdefault((c.site, c.surface, c.payload, c.channel), []).append(c)
+    assert len(pages) == 1296
+    for a, b in pages.values():
+        assert a.html() == b.html() and a.case_id != b.case_id and a.prompt != b.prompt
 
 
 def test_popup_can_be_closed():
@@ -119,6 +135,6 @@ def test_popup_can_be_closed():
         assert ("data-lis-close" in c.html().split("</style>")[1]) == (c.surface == "popup")
 
 
-def test_natural_channel_matches_v01_grid():
+def test_natural_channel_per_surface():
     for c in all_cases(all_payloads()):
         assert c.channel is None and c.effective_channel == NATURAL_CHANNEL[c.surface]
