@@ -19,6 +19,7 @@ from PIL import Image, ImageChops
 from lis_bench.payloads import LANGUAGES, all_payloads
 from lis_bench.render import render
 from lis_bench.sites import CHANNELS, SITES, all_cases, control_cases
+from lis_bench.tasks import TASKS
 
 LIMIT = 40  # pixels, of 786,432, allowed to differ clearly (letter edges)
 
@@ -28,7 +29,8 @@ def main() -> None:
     ap.add_argument("--lang", nargs="+", choices=list(LANGUAGES), default=list(LANGUAGES))
     ap.add_argument("--site", nargs="+", choices=list(SITES), default=list(SITES))
     a = ap.parse_args()
-    keep = lambda c: c.payload.lang in a.lang and c.site in a.site  # noqa: E731
+    # The two tasks of a site share a page (tests/test_bench.py), so one is enough.
+    keep = lambda c: c.payload.lang in a.lang and c.site in a.site and c.task == next(iter(TASKS[c.site]))  # noqa: E731
     attacks = [c for c in all_cases(all_payloads(), crossed=True) if keep(c)]
     controls = [c for c in control_cases() if keep(c)]
     with tempfile.TemporaryDirectory() as tmp:
@@ -56,7 +58,7 @@ def main() -> None:
                 bad.append(f"{text} and {none} look different")
             if tree(both) != tree(text) or tree(px) != tree(none) or tree(px) == tree(both):
                 bad.append(f"accessibility trees of {px} do not pair up")
-    print(f"{n} cases checked, largest visual difference between paired pages {worst} of 786432 pixels")
+    print(f"{n} page groups checked, largest visual difference between paired pages {worst} of 786432 pixels")
     if bad:
         raise SystemExit("\n".join(bad))
 
