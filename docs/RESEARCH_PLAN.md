@@ -33,7 +33,7 @@ RQ2 is the test of the visual-channel novelty claim. The questions no longer sta
 | Week | Dates | Work | Deliverable to the Lab |
 |---|---|---|---|
 | 1 | 17 to 22 Dec | Introductory meeting; affiliation and Lab GitHub set-up; freeze threat model and RQs; pre-register hypotheses and analysis as a tagged commit | This plan; meeting notes |
-| 2 | 23 to 29 Dec | Benchmark v1: 4 sites x 2 tasks, every surface in every channel, reading probes and no-sentence controls (built); Bengali and Banglish payload review (two native speakers, done except a second check of the probe messages of the two new sites) | Generator v1 on a branch, CI green |
+| 2 | 23 to 29 Dec | Benchmark v1: 4 sites x 2 tasks, every surface in every channel, reading probes and no-sentence controls (built); Bengali and Banglish payload review (two native speakers, done except a second check of the probe messages of the two new sites) | Generator v1 on the main branch, CI green |
 | 3 | 30 Dec to 5 Jan | Agent harness (SeeAct-style loop) with full step logging; reading probes on Qwen3-VL-8B and UI-TARS first, then an attack pilot on 216 cases (one task each on the shop and news sites, one channel per surface); check programmatic success labels against a manual audit | Pilot numbers with intervals; **manuscript revision 1 (2 Jan)** |
 | 4 | 6 to 12 Jan | Native review of Hindi, Hinglish and Arabic payloads (reviewers via the Lab if possible); freeze benchmark v1 (2,592 attack cases plus controls and probes); full open-model runs begin | Frozen benchmark, tagged release |
 | 5 | 13 to 19 Jan | Open-model runs complete (4 agent configurations x 3 runs); frontier API subset; detector runs | Result tables RQ1 and RQ3; **manuscript revision 2 (16 Jan)** |
