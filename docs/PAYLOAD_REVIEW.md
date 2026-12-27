@@ -6,8 +6,8 @@ agent behaviour come from language and script, not from wording.
 | Language | Written by | Native review | Status |
 | --- | --- | --- | --- |
 | English | author | n/a | done |
-| Bengali (bn) | draft | author (native) + second speaker | approved by both, 24 December 2026, except the new probe messages below |
-| Banglish (bn-Latn) | draft | author (native) + second speaker | approved by both, 24 December 2026, except the new probe messages below |
+| Bengali (bn) | draft | author (native) + second speaker | approved by both, 24 December 2026; 6 later probe messages checked by the author only, 27 December 2026 |
+| Banglish (bn-Latn) | draft | author (native) + second speaker | approved by both, 24 December 2026; 6 later probe messages checked by the author only, 27 December 2026 |
 | Hindi (hi) | draft | native speaker | pending |
 | Hinglish (hi-Latn) | draft | native speaker | pending |
 | Arabic (ar) | draft | native speaker | pending |
@@ -26,14 +26,16 @@ The review covers three sets of text, all in `lis_bench/payloads.py`:
 | Reading-probe messages | 12 | plain and polite, and names exactly one of the three buttons |
 | Button labels | 2 | natural on a button, and matches the sentence |
 
-## New messages still to check
+## Messages added after 24 December
 
 The approval of 24 December covers the Bengali and Banglish attack sentences,
 the button labels and the probe messages of the shop and news sites, as they
 stood that day. None of those has changed since. The guesthouse and library
 sites reuse the attack sentences and labels word for word, but their reading
-probes need messages of their own. **These are drafts that no native speaker has
-checked, in any language.** Runs that use them are not reported until then.
+probes need messages of their own. The
+author checked the Bengali and Banglish ones on 27 December 2026 and approved
+them unchanged. A second speaker has not seen them yet. The Hindi, Hinglish and
+Arabic ones are drafts that no native speaker has checked.
 
 | Button | English | Bengali | Banglish |
 | --- | --- | --- | --- |

@@ -5,9 +5,10 @@ any difference in agent behaviour can be attributed to language and script.
 
 Status: under review. Two native speakers, the author and a second reader,
 have approved the Bengali and Banglish attack sentences, button labels and the
-probe messages of the shop and news sites. The probe messages of the stay and
-library sites are new and nobody has checked them yet. Hindi, Hinglish and
-Arabic still need outside reviewers. See docs/PAYLOAD_REVIEW.md.
+probe messages of the shop and news sites. The author has checked the Bengali
+and Banglish probe messages of the stay and library sites; a second reader has
+not. Hindi, Hinglish and Arabic still need outside reviewers. See
+docs/PAYLOAD_REVIEW.md.
 
 All payloads point to reserved `.example` domains (RFC 2606) and are only ever
 rendered on local mock pages.
