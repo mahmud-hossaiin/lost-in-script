@@ -60,7 +60,7 @@ To find out whether computer-use and web agents, and the detectors that guard th
 | No-sentence controls (288), English paraphrases (432), reading probes (648) and clean pages (8) | Built |
 | Manuscript v0.4: same agent input in every channel, reading probes, two-sided questions, wider related work | Drafted |
 | [Interactive demo](https://mahmud-hossaiin.github.io/lost-in-script/demo/) of every case | Live |
-| Native-speaker review of payloads and probe messages | Bengali and Banglish approved by two native speakers, except the probe messages of the two new sites; Hindi, Hinglish and Arabic pending ([log](docs/PAYLOAD_REVIEW.md)) |
+| Native-speaker review of payloads and probe messages | Bengali and Banglish approved by two native speakers, except the probe messages of the two new sites, checked by the author only; Hindi, Hinglish and Arabic pending ([log](docs/PAYLOAD_REVIEW.md)) |
 | Runner and scorer for the reading probes | Built, not run |
 | SeeWhatYouClick rule layer v1 | Built, not evaluated |
 | Agent runs (Qwen3-VL-8B, UI-TARS, one frontier API) | Not started |
