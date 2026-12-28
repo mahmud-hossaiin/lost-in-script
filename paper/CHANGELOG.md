@@ -1,6 +1,6 @@
 # Manuscript changelog
 
-## v0.5 (28 December 2026, draft for review)
+## v0.5 (28 December 2026)
 - Three wordings of every attack sentence in every language: 18 matched sentences per language instead of 6. Each case is run once instead of three times, so the main runs cost the same.
 - Statistics corrected. The sentence is now the unit of analysis (exact sign-flip test, bootstrap over sentences). The McNemar test over pages treated pages with the same sentence as independent and gave false alarms in 9% to 25% of simulated experiments. The v0.4 claim that 15 points could be found with 80% power is withdrawn; the new table shows 46% to 94%.
 - Honest content in all six languages (3,024 cases). Before, false alarms could be measured in English only.
@@ -14,6 +14,7 @@
 - Corrected: in the pixels-only channel the accessibility tree still held the attacker's link address. It no longer does.
 - The machine-translation ablation is dropped; the three wordings answer the question better.
 - Related work: BabelInject, IndicDetX, MIPIAD, BanglaShield, romanised Hindi, recall guarantees, evidence-aligned evaluation. Full author lists for all but one reference. New Limitations section.
+- The author, a native speaker, checked every new Bengali and Banglish text, the Bengali sites included. A second speaker has not seen them yet. Hindi, Hinglish and Arabic are still drafts.
 - Line heights are fixed, so that the attack slot sits at the same height on the sites of every language. The taller Arabic font had pushed it below the screenshot on some pages.
 - GPU estimate about 175 hours (was 130), because of the translated sites and the honest content.
 - Still no experiments run; no results reported.
