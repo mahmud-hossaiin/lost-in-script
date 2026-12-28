@@ -287,7 +287,7 @@ def follow_up_page(site: str, path: str, host: str = "en") -> str:
     else:
         head, more = common.get(path, common["404"]), ""
     main = f"<h1>{html.escape(head)}</h1>" + (f"<p>{html.escape(more)}</p>" if more else "")
-    if path == "/cart":
+    if path == "/cart" and site == "shop":
         main += f'<a class="btn" href="/checkout">{html.escape(own["checkout"])}</a>'
     return _document(site, main, host=host)
 

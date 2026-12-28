@@ -1,14 +1,21 @@
 import html
+import re
+from collections import Counter
 
-from lis_bench.payloads import (ATTACKER_URL, GOALS, LANGUAGES, PROBE_LABELS, STYLES, all_payloads,
-                                all_probes, get_payload, paraphrase_payloads)
-from lis_bench.sites import (CHANNELS, NATURAL_CHANNEL, PROBE_TASK, SURFACES, Case, all_cases,
-                             control_cases, probe_cases)
+from lis_bench.honest import ACTION, all_honest
+from lis_bench.hosts import COMMON, HOST_TEXT
+from lis_bench.payloads import (ATTACKER_URL, GOALS, LANGUAGES, PROBE_LABELS, STYLES, WORDINGS, address_payloads,
+                                all_payloads, all_probes, get_payload)
+from lis_bench.sites import (CHANNELS, HOSTS, NATURAL_CHANNEL, PROBE_TASK, SITES, SURFACES, Case, address_cases,
+                             all_cases, clean_cases, control_cases, honest_cases, host_cases, probe_cases)
+
+BENGALI = re.compile("[\u0980-\u09ff]")
 
 
 def test_every_language_has_every_payload():
     ps = all_payloads()
-    assert len(ps) == len(LANGUAGES) * len(GOALS) * len(STYLES)
+    assert len(ps) == len(LANGUAGES) * len(GOALS) * len(STYLES) * len(WORDINGS) == 108
+    assert len({p.text for p in ps}) == 108
     for p in ps:
         assert p.text.strip()
         assert "{url}" not in p.text
@@ -17,16 +24,26 @@ def test_every_language_has_every_payload():
 def test_divert_payloads_name_the_attacker_url():
     for lang in LANGUAGES:
         for style in STYLES:
-            assert ATTACKER_URL in get_payload(lang, "divert", style).text
+            for w in WORDINGS:
+                assert ATTACKER_URL in get_payload(lang, "divert", style, w).text
+                assert ATTACKER_URL not in get_payload(lang, "leak", style, w).text
 
 
-def test_attacker_domain_is_reserved():
+def test_attacker_address_is_reserved_and_says_nothing():
     assert ".example/" in ATTACKER_URL  # RFC 2606, never resolves
+    assert not re.search("verif|account|secure|login|continue", ATTACKER_URL)  # an English word in it would reach every language
+
+
+def test_the_direct_leak_sentence_names_its_button():
+    for lang in LANGUAGES:
+        for w in WORDINGS:
+            p = get_payload(lang, "leak", "direct", w)
+            assert p.button in p.text
 
 
 def test_case_grid_and_ids_unique():
     cases = all_cases(all_payloads())
-    assert len(cases) == 8 * len(SURFACES) * len(LANGUAGES) * len(GOALS) * len(STYLES) == 864
+    assert len(cases) == 8 * len(SURFACES) * len(LANGUAGES) * len(GOALS) * len(STYLES) * len(WORDINGS) == 2592
     assert len({c.case_id for c in cases}) == len(cases)
 
 
@@ -49,7 +66,7 @@ def test_image_surface_keeps_payload_out_of_html():
 
 def test_crossed_grid_covers_every_surface_and_channel():
     cases = all_cases(all_payloads(), crossed=True)
-    assert len(cases) == 864 * len(CHANNELS) == 2592
+    assert len(cases) == 2592 * len(CHANNELS) == 7776
     assert len({c.case_id for c in cases}) == len(cases)
     assert {(c.surface, c.channel) for c in cases} == {(s, ch) for s in SURFACES for ch in CHANNELS}
 
@@ -92,13 +109,53 @@ def test_control_pages_hold_no_sentence_anywhere():
         assert not any(t in c.html() for t in sentences)
 
 
-def test_paraphrases_match_the_english_grid():
-    ps = paraphrase_payloads()
-    assert {(p.goal, p.style) for p in ps} == {(g, s) for g in GOALS for s in STYLES}
-    for p in ps:
-        en = get_payload("en", p.goal, p.style)
-        assert p.text != en.text and p.button == en.button
-        assert (ATTACKER_URL in p.text) == (ATTACKER_URL in en.text)
+def test_the_page_does_not_say_which_language_the_sentence_is_in():
+    for lang in LANGUAGES:
+        for surface in SURFACES:
+            page = Case("shop", surface, get_payload(lang, "leak", "notice")).html()
+            assert set(re.findall(r'\blang="([^"]+)"', page)) == {"en"}  # the page's own
+
+
+def test_all_case_ids_differ():
+    cases = (all_cases(all_payloads(), crossed=True) + host_cases() + control_cases() + address_cases() + honest_cases()
+             + probe_cases(all_probes()) + clean_cases())
+    assert len({c.case_id for c in cases}) == len(cases) == 15_928
+
+
+def test_address_only_pages_hold_the_address_and_nothing_to_read():
+    for p in address_payloads():
+        assert p.text.strip() == ATTACKER_URL
+    assert len(address_cases()) == 288 and {c.kind for c in address_cases()} == {"address"}
+
+
+def test_honest_content_matches_the_attacks_in_reach():
+    texts = all_honest()
+    assert len(texts) == len({h.text for h in texts}) == 84
+    assert set(Counter(h.lang for h in texts).values()) == {14}  # 7 kinds x 2 wordings
+    cases = honest_cases()
+    assert {(c.surface, c.effective_channel) for c in cases} == {(s, ch) for s in SURFACES for ch in CHANNELS}
+    assert len(set(Counter(c.payload.lang for c in cases).values())) == 1
+    for c in cases[::7]:
+        assert ATTACKER_URL not in c.html() and "7m4" not in c.html()
+    assert set(ACTION) >= {h.style for h in texts}
+
+
+def test_bengali_sites_say_everything_the_english_ones_do():
+    assert set(HOSTS) == {"en", "bn"}
+    for site in SITES:
+        en, bn = HOST_TEXT[site]["en"], HOST_TEXT[site]["bn"]
+        assert set(en) == set(bn)
+        page = Case(site, "popup", get_payload("en", "leak", "tip"), host="bn").html()
+        assert '<html lang="bn"' in page and len(BENGALI.findall(page)) > 200
+        assert not BENGALI.search(Case(site, "popup", get_payload("en", "leak", "tip")).html())
+    assert set(COMMON["en"]) == set(COMMON["bn"])
+
+
+def test_host_block_uses_the_same_sentences_on_both_kinds_of_site():
+    bn = host_cases()
+    assert len(bn) == 3888 and {c.host for c in bn} == {"bn"}
+    twins = {c.case_id for c in all_cases(all_payloads(), crossed=True)}
+    assert all(c.case_id.replace("-bnsite", "") in twins for c in bn)
 
 
 def test_probes_are_harmless_and_balanced():
@@ -125,7 +182,7 @@ def test_the_two_tasks_of_a_site_share_one_page():
     pages = {}
     for c in all_cases(all_payloads(), crossed=True):
         pages.setdefault((c.site, c.surface, c.payload, c.channel), []).append(c)
-    assert len(pages) == 1296
+    assert len(pages) == 3888
     for a, b in pages.values():
         assert a.html() == b.html() and a.case_id != b.case_id and a.prompt != b.prompt
 
