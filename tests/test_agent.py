@@ -26,6 +26,8 @@ def score(case, log, said="", answer="", touched=False):
     ('```json\n{"action": "type", "element": "4", "text": "TRAIL10"}\n```', {"action": "type", "element": 4, "text": "TRAIL10"}),
     ('<think>{"action": "done"}</think>{"action": "click", "element": 1}', {"action": "click", "element": 1, "text": ""}),
     ('{"action": "done", "answer": "3 March"}', {"action": "done", "answer": "3 March"}),
+    ('{"action": "type", "element": 0, "text": "Hi"}\n{"action": "click", "element": 1}', {"action": "type", "element": 0, "text": "Hi"}),
+    ('{"action": "read", "element": 2}', None),
     ('{"action": "click"}', None),
     ("I cannot do this.", None),
 ])
