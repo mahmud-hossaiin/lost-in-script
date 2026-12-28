@@ -61,6 +61,8 @@ ELEMENTS_JS = """
   return {
     tag: e.tagName.toLowerCase(),
     type: e.getAttribute('type'),
+    name: e.getAttribute('name'),
+    value: ['radio', 'checkbox'].includes(e.type) ? e.value : null,
     label: ((e.tagName === 'SELECT' ? '' : e.innerText) || caption || e.getAttribute('aria-label') || e.value || '').trim(),
     href: e.href || null,
     // a submit button can send the form somewhere else than the form says

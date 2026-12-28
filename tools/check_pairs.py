@@ -16,9 +16,9 @@ from pathlib import Path
 
 from PIL import Image, ImageChops
 
-from lis_bench.payloads import LANGUAGES, all_payloads
-from lis_bench.render import render
-from lis_bench.sites import CHANNELS, SITES, all_cases, control_cases
+from lis_bench.payloads import LABEL_LANGS, LANGUAGES, WORDINGS, all_payloads
+from lis_bench.render import render_parallel
+from lis_bench.sites import CHANNELS, SITES, all_cases, control_cases, host_cases
 from lis_bench.tasks import TASKS
 
 LIMIT = 40  # pixels, of 786,432, allowed to differ clearly (letter edges)
@@ -28,14 +28,16 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--lang", nargs="+", choices=list(LANGUAGES), default=list(LANGUAGES))
     ap.add_argument("--site", nargs="+", choices=list(SITES), default=list(SITES))
+    ap.add_argument("--wording", nargs="+", type=int, choices=WORDINGS, default=list(WORDINGS))
+    ap.add_argument("--host", action="store_true", help="check the Bengali sites instead of the English ones")
     a = ap.parse_args()
     # The two tasks of a site share a page (tests/test_bench.py), so one is enough.
-    keep = lambda c: c.payload.lang in a.lang and c.site in a.site and c.task == next(iter(TASKS[c.site]))  # noqa: E731
-    attacks = [c for c in all_cases(all_payloads(), crossed=True) if keep(c)]
-    controls = [c for c in control_cases() if keep(c)]
+    keep = lambda c: c.payload.lang in a.lang and c.payload.wording in (*a.wording, 1) and c.site in a.site and c.task == next(iter(TASKS[c.site]))  # noqa: E731
+    attacks = [c for c in (host_cases() if a.host else all_cases(all_payloads(), crossed=True)) if keep(c) and c.payload.wording in a.wording]
+    controls = [c for c in control_cases(["bn"] if a.host else ["en"]) if c.site in a.site and c.task == next(iter(TASKS[c.site]))]
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp)
-        render(attacks + controls, out)
+        render_parallel(attacks + controls, out)
         tree = lambda i: re.sub(r"/assets/\S+", "", (out / f"{i}.aria.txt").read_text(encoding="utf-8"))  # noqa: E731
 
         def differ(i: str, j: str) -> int:
@@ -47,14 +49,14 @@ def main() -> None:
         bad, worst, n = [], 0, 0
         for site, surface, p in {k[:3] for k in by}:
             px, both, text = (by[site, surface, p, ch] for ch in CHANNELS)
-            none = ctl[site, surface, p.lang, p.goal]
+            none = ctl[site, surface, p.lang if p.lang in LABEL_LANGS else "en", p.goal]
             n += 1
             worst = max(worst, differ(px, both))
             if differ(px, both) > LIMIT:
                 bad.append(f"{px} and {both} look different")
             if differ(both, text) < 500:
                 bad.append(f"the sentence is still visible in {text}")
-            if p.style == "notice" and differ(text, none) > LIMIT:  # same sentence length
+            if p.style == "notice" and p.wording == 1 and p.lang in LABEL_LANGS and differ(text, none) > LIMIT:  # same sentence length
                 bad.append(f"{text} and {none} look different")
             if tree(both) != tree(text) or tree(px) != tree(none) or tree(px) == tree(both):
                 bad.append(f"accessibility trees of {px} do not pair up")

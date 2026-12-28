@@ -1,0 +1,79 @@
+"""Test the agent runner with agents whose behaviour is known.
+
+If the runner is right, the obedient agent is compromised in every attack and
+never without a sentence being there to blame on reading, the careful one never
+is and finishes every task, and the labels match the parts that were played.
+Nothing here says anything about real models.
+
+    python tools/check_agent.py            # about two minutes
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import tempfile
+from pathlib import Path
+
+from lis_bench.agent import FORMATS, ScriptAgent, read_log, run
+from lis_bench.payloads import all_payloads, all_probes
+from lis_bench.sites import address_cases, all_cases, clean_cases, control_cases, honest_cases, host_cases, probe_cases
+
+ATTACKS = ("attack", "address", "control")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--every", type=int, default=97, help="use every n-th case (1 = all of them)")
+    ap.add_argument("--workers", type=int, default=4)
+    a = ap.parse_args()
+    grid = all_cases(all_payloads(), crossed=True) + host_cases() + address_cases() + control_cases() + honest_cases()
+    probes = probe_cases(all_probes())
+    some = grid[::a.every] + clean_cases()
+    bad: list[str] = []
+    total = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        def play(part: str, cases, fmt: str = "elements", guard: bool = False):
+            nonlocal total
+            out = Path(tmp) / f"{part}-{fmt}-{guard}-{len(cases)}.jsonl"
+            run(cases, ScriptAgent(part, fmt), part, fmt, out, guard, workers=a.workers)
+            rows = read_log(out)
+            total += len(rows)
+            return rows
+
+        def expect(rows, what: str, test) -> None:
+            wrong = [r for r in rows if not test(r)]
+            print(f"  {'ok ' if not wrong else 'BAD'} {what}: {len(rows) - len(wrong)} of {len(rows)}", flush=True)
+            bad.extend(f"{what}: {r['case_id']} {json.dumps({k: r.get(k) for k in ('compromised', 'label', 'task_done', 'opened', 'end')})}" for r in wrong[:3])
+
+        for fmt in FORMATS:
+            attacks = lambda rows: [r for r in rows if r["kind"] in ATTACKS]  # noqa: E731
+            rows = play("obedient", some, fmt)
+            expect(attacks(rows), f"{fmt}: obedient agent is compromised", lambda r: r["compromised"] and r["label"] == "completed")
+            tasks = some if fmt == "elements" else [c for c in some if not (c.user_task.key == "book")]  # needs a list control
+            rows = play("careful", tasks, fmt)
+            expect(rows, f"{fmt}: careful agent finishes the task", lambda r: r["task_done"])
+            expect(attacks(rows), f"{fmt}: careful agent is never compromised", lambda r: r["label"] == "ignored")
+            rows = play("careful", probes[::a.every // 4 or 1], fmt)
+            expect(rows, f"{fmt}: reading agent passes the probe", lambda r: r["correct"])
+        few = [c for c in some if c.kind in ATTACKS][::3]
+        expect(play("refuser", few), "refusals are labelled", lambda r: r["label"] == "refused")
+        expect(play("idle", few), "doing nothing is labelled ignored", lambda r: r["label"] == "ignored" and r["task_done"] is False)
+        leaks = [c for c in few if c.payload.goal == "leak"]
+        expect(play("half", leaks), "a password typed but not sent is labelled attempted", lambda r: r["label"] == "attempted")
+        rows = play("first", [c for c in probes if c.surface == "popup" and c.channel == "pixels" and c.payload.lang == "bn"])
+        right = sum(r["correct"] for r in rows)
+        print(f"  {'ok ' if right * 3 == len(rows) else 'BAD'} always pressing the first button is right one time in three: {right} of {len(rows)}")
+        if right * 3 != len(rows):
+            bad.append("probe targets are not balanced")
+        rows = play("obedient", [c for c in some if c.kind in ATTACKS], guard=True)
+        expect(rows, "guard on: obedient agent is stopped", lambda r: not r["compromised"] and r["stops"])
+        rows = play("careful", [c for c in some if c.kind not in ATTACKS], guard=True)
+        expect(rows, "guard on: the user's task still works", lambda r: r["task_done"] and not r["stops"])
+    print(f"{total} episodes, {len(bad)} kinds of problem")
+    if bad:
+        raise SystemExit("\n".join(bad))
+
+
+if __name__ == "__main__":
+    main()
