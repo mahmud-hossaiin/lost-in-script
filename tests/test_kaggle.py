@@ -43,6 +43,7 @@ def fake_vllm(r, tmp_path, monkeypatch, picky):
             (k.TEMP / "vllm/bin/vllm").write_text(SERVER.format(python=sys.executable, picky=picky, port=8765, helper=str(tmp_path / "helper")))
             (k.TEMP / "vllm/bin/vllm").chmod(0o755)
     monkeypatch.setattr(r, "step", step)
+    monkeypatch.setattr(r, "cards", lambda home: (["2", "2.10.0", "12.8", "5.6.2"], ""))
 
 
 def gone(pid: int) -> bool:
@@ -92,6 +93,22 @@ def test_the_server_falls_back_and_ends_with_its_helpers(run, tmp_path, monkeypa
     helper = int((tmp_path / "helper").read_text())
     again.finish()
     assert gone(helper)
+
+
+def test_a_version_that_cannot_use_the_cards_is_passed_over(run, monkeypatch):
+    r = run()
+    monkeypatch.setattr(r, "step", lambda *a, **kw: None)
+    answers = iter([([], "The graphics driver on this machine is too old for this version."), (["1", "2.10.0", "12.8", "5"], "It sees 1 cards and not 2."), ([], "x")])
+    monkeypatch.setattr(r, "cards", lambda home: next(answers))
+    monkeypatch.setattr(k.subprocess, "Popen", lambda *a, **kw: pytest.fail("the server must not be started"))
+    r.start()
+    assert r.stopped == "The model server did not start." and len(r.facts["problems"]) == 4
+
+
+def test_the_reasons_are_told_apart():
+    assert "too old" in k.hint("RuntimeError: The NVIDIA driver on your system is too old (found version 11040).")
+    assert "memory" in k.hint("torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2 GiB")
+    assert "server log" in k.hint("INFO loading the storage driver")
 
 
 def test_a_stop_names_the_reason_skips_the_rest_and_packs_the_files(run, monkeypatch, capsys):
