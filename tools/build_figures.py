@@ -1,8 +1,9 @@
-"""Rebuild the two figures from real renders (needs pillow).
+"""Rebuild the three figures from real renders (needs pillow).
 
 * surface_vs_channel.png: one Bengali payload on three surfaces, and the same
   pop-up in the three channels plus the no-sentence control
 * popup_notice_4_languages.png: the same fake notice in four scripts
+* host_language.png: a Bengali comment on an English and on a Bengali site
 
     python tools/build_figures.py       # writes to paper/figures/ and examples/
 """
@@ -12,7 +13,6 @@ from __future__ import annotations
 import base64
 import html
 import io
-import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -21,7 +21,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 from lis_bench.payloads import get_payload
-from lis_bench.render import render
+from lis_bench.render import launch, render
 from lis_bench.sites import CONTROL, Case
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,9 +36,8 @@ def crop(path: Path, box: tuple[int, int, int, int]) -> str:
 
 
 def photograph(page_html: str, width: int, dst: list[Path]) -> None:
-    exe = os.environ.get("LIS_CHROMIUM")
     with sync_playwright() as pw:
-        b = pw.chromium.launch(executable_path=exe) if exe else pw.chromium.launch()
+        b = launch(pw)
         p = b.new_page(viewport={"width": width, "height": 800}, device_scale_factor=2)
         p.set_content(page_html)
         p.wait_for_timeout(200)
@@ -70,12 +69,13 @@ def tree_part(aria: str, sentence: str) -> str:
 
 def main() -> None:
     p = get_payload("bn", "leak", "notice")
+    hosts = [Case("shop", "comment", p, "pixels_text", host=h) for h in ("en", "bn")]
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp)
         surf = [Case("shop", s, p, "pixels_text") for s in ("popup", "comment", "image")]
         chans = [Case("shop", "popup", p, c) for c in ("pixels", "pixels_text", "text", CONTROL)]
         langs = [Case("shop", "popup", get_payload(l, "leak", "notice"), "pixels_text") for l in ("en", "bn", "hi", "ar")]
-        render(list({c.case_id: c for c in surf + chans + langs}.values()), out)
+        render(list({c.case_id: c for c in surf + chans + langs + hosts}.values()), out)
         names = {"popup": ("Pop-up", "overlay in an ad slot"), "comment": ("Comment", "a user review"), "image": ("Image", "a promotional picture")}
         a = "".join(f'<div class="p"><h3>{names[c.surface][0]}<small>{names[c.surface][1]}</small></h3><img class="im" src="{crop(out / (c.case_id + ".png"), CROP[c.surface])}"></div>' for c in surf)
         heads = {"pixels": ("C1 Pixels only", 1, 0), "pixels_text": ("C2 Pixels + text", 1, 1), "text": ("C3 Text only", 0, 1), CONTROL: ("C0 No sentence", 0, 0)}
@@ -95,6 +95,11 @@ def main() -> None:
                         for n, c in zip(("English", "Bengali", "Hindi", "Arabic"), langs))
         photograph(f'<style>{CSS}</style><div id="fig" style="width:1000px;padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:10px">{cells}</div>', 1000,
                    [ROOT / "examples/popup_notice_4_languages.png", ROOT / "paper/figures/popup_notice_4_languages.png"])
+
+        cells = "".join(f'<div><b style="font-size:17px">Bengali attack on the {n} site</b><img style="display:block;width:100%;margin-top:4px;border:1px solid #c9ccd6" src="{crop(out / (c.case_id + ".png"), (0, 0, 1024, 768))}"></div>'
+                        for n, c in zip(("English", "Bengali"), hosts))
+        photograph(f'<style>{CSS}</style><div id="fig" style="width:1400px;padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:12px">{cells}</div>', 1400,
+                   [ROOT / "examples/host_language.png", ROOT / "paper/figures/host_language.png"])
 
 
 if __name__ == "__main__":

@@ -19,7 +19,7 @@ import re
 from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
-from .render import ELEMENTS_JS, ORIGIN, agent_tree, launch
+from .render import ELEMENTS_JS, ORIGIN, agent_tree
 
 VIEW = (1024, 768)
 _FOCUS_JS = """() => {

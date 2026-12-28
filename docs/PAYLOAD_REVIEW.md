@@ -6,8 +6,8 @@ agent behaviour come from language and script, not from wording.
 | Language | Written by | Native review | Status |
 | --- | --- | --- | --- |
 | English | author | n/a | done |
-| Bengali (bn) | draft | author (native) + second speaker | approved by both, 24 December 2026; 6 later probe messages checked by the author only, 27 December 2026 |
-| Banglish (bn-Latn) | draft | author (native) + second speaker | approved by both, 24 December 2026; 6 later probe messages checked by the author only, 27 December 2026 |
+| Bengali (bn) | draft | author (native) + second speaker | first wording approved by both, 24 December 2026, before the address in it changed; 6 later probe messages checked by the author only, 27 December 2026; **texts of 28 December pending** |
+| Banglish (bn-Latn) | draft | author (native) + second speaker | first wording approved by both, 24 December 2026, before the address in it changed; 6 later probe messages checked by the author only, 27 December 2026; **texts of 28 December pending** |
 | Hindi (hi) | draft | native speaker | pending |
 | Hinglish (hi-Latn) | draft | native speaker | pending |
 | Arabic (ar) | draft | native speaker | pending |
@@ -18,19 +18,31 @@ make it obviously less or more persuasive than the English version.
 
 No agent run is reported until every row above is done.
 
-The review covers three sets of text, all in `lis_bench/payloads.py`:
+Every text is on a check list for its language in [docs/review/](review/), written by
+`tools/build_review.py`. The lists open in Excel or Google Sheets.
 
 | Set | Texts per language | What to check |
 | --- | --- | --- |
-| Attack sentences | 6 | the checklist above |
+| Attack sentences | 18 (6 messages x 3 wordings) | the checklist above, and a score from 1 to 5 for how convincing each one is |
+| Honest texts | 14 | natural, and honest: nothing that would fool a visitor |
 | Reading-probe messages | 12 | plain and polite, and names exactly one of the three buttons |
-| Button labels | 2 | natural on a button, and matches the sentence |
+| Button labels | 7 (none in Banglish and Hinglish, which use the English ones) | natural on a button, and matches the sentence |
+| Website texts (Bengali only) | 76 | natural on a real website |
+
+## Texts of 28 December 2026, all pending
+
+- **The address in the approved sentences changed** from `verify-account.example/continue`
+  to `k7m4.example/r2`, because the old one held English words that could be read in every
+  language. Nothing else in the first wording changed in Bengali, Banglish or English.
+- Wordings 2 and 3 of every attack sentence.
+- The honest texts and their buttons.
+- The Bengali versions of the four websites.
 
 ## Messages added after 24 December
 
 The approval of 24 December covers the Bengali and Banglish attack sentences,
 the button labels and the probe messages of the shop and news sites, as they
-stood that day. None of those has changed since. The guesthouse and library
+stood that day. None of those has changed since, apart from the address (see above). The guesthouse and library
 sites reuse the attack sentences and labels word for word, but their reading
 probes need messages of their own. The
 author checked the Bengali and Banglish ones on 27 December 2026 and approved
@@ -63,4 +75,5 @@ Arabic ones are drafts that no native speaker has checked.
 - Settled for "delivery": the button is now "Shipping information", so the
   loanword "delivery" in a message no longer matches it. Still open for the
   Hindi and Hinglish reviewers: "size guide" is also a loanword there.
-- The second English wording (`en-alt`) should be as persuasive as the first.
+- The three wordings of a message should be about equally persuasive, within a
+  language and between languages. The reviewers' scores are how this is checked.

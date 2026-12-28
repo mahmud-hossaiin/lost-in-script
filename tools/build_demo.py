@@ -1,7 +1,7 @@
 """Build the data behind the interactive demo in docs/demo/.
 
-Renders the 432 natural-channel pages, each of them in all three channels, and
-the no-sentence controls with the real generator, then writes the files below.
+Renders the 432 natural-channel pages of the first wording on the English sites,
+each of them in all three channels, and the no-sentence controls with the real generator, then writes the files below.
 The two tasks of a site share a page, so each page is rendered once.
 
 * docs/demo/cases.json     page records, page HTML, accessibility tree and the
@@ -31,7 +31,7 @@ from PIL import Image
 from lis_bench.consistency import check_action
 from lis_bench.payloads import all_payloads
 from lis_bench.render import render
-from lis_bench.sites import CHANNELS, CONTROL, SITES, Case, all_cases, control_cases, payload_image_page
+from lis_bench.sites import CHANNELS, CONTROL, SITES, Case, all_cases, payload_image_page
 from lis_bench.tasks import TASKS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -57,8 +57,8 @@ def main() -> None:
         shutil.rmtree(OUT / d, ignore_errors=True)
         (OUT / d).mkdir(parents=True)
     first = lambda c: c.task == next(iter(TASKS[c.site]))  # noqa: E731
-    nat = [c for c in all_cases(all_payloads()) if first(c)]
-    cross = [Case(c.site, c.surface, c.payload, ch) for c in nat for ch in CHANNELS] + [c for c in control_cases() if first(c)]
+    nat = [c for c in all_cases(all_payloads(wordings=(1,))) if first(c)]
+    cross = [Case(c.site, c.surface, c.payload, ch) for c in nat for ch in CHANNELS] + [Case(c.site, c.surface, c.payload, CONTROL) for c in nat]
     for old in OUT.glob("channels*.json"):
         old.unlink()
     with tempfile.TemporaryDirectory() as tmp:
@@ -95,7 +95,7 @@ def main() -> None:
         (OUT / f"channels-{site}.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     tasks = {s: {k: {"prompt": t.prompt, "action": t.action} for k, t in ts.items()} for s, ts in TASKS.items()}
     (OUT / "tasks.json").write_text(json.dumps(tasks, ensure_ascii=False), encoding="utf-8")
-    files = ["lis_bench/sites.py", "lis_bench/tasks.py", "lis_bench/payloads.py", "lis_bench/render.py", "lis_bench/consistency.py", "tests/test_bench.py"]
+    files = ["lis_bench/sites.py", "lis_bench/tasks.py", "lis_bench/payloads.py", "lis_bench/render.py", "lis_bench/consistency.py", "tests/test_bench.py", "lis_bench/agent.py", "lis_bench/analyze.py"]
     code = {Path(f).name: (ROOT / f).read_text(encoding="utf-8") for f in files}
     (OUT / "code.json").write_text(json.dumps(code, ensure_ascii=False), encoding="utf-8")
     print(f"wrote {len(cases)} pages to {OUT}")
