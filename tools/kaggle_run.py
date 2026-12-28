@@ -49,6 +49,15 @@ STAGES = {
     # does the attack work at all in English? 216 of the 1,296 English cases, always the same ones
     "english-trial": [["--set", "attacks", "--crossed", "--lang", "en", "--sample", "216"]],
 }
+# A small calculation on every card. When this fails, waiting for the server is a waste of time.
+CARDS_WORK = """
+import torch, transformers
+n = torch.cuda.device_count()
+for i in range(n):
+    x = torch.ones(256, 256, dtype=torch.float16, device=f"cuda:{i}") / 256
+    assert abs((x @ x).sum().item() - 256) < 1, f"card {i} calculates wrongly"
+print("CARDS", n, torch.__version__, torch.version.cuda, transformers.__version__)
+"""
 PAGES = {"setup": 34, "reading": 324, "reading-hi-ar": 324, "english-trial": 216}
 
 
@@ -91,13 +100,16 @@ def hint(log: str) -> str:
     """The likely reason in a server log, in plain words."""
     low = log.lower()
     for sign, meaning in (("out of memory", "The graphics cards ran out of memory."),
-                          ("driver", "The graphics driver on this machine is too old for this version."),
+                          ("driver on your system is too old", "The graphics driver on this machine is too old for this version."),
+                          ("driver version is insufficient", "The graphics driver on this machine is too old for this version."),
                           ("no space left", "The disk is full."),
                           ("kernel image", "This version was not built for these graphics cards."),
+                          ("no nvidia driver", "This version found no graphics card."),
+                          ("failed to infer device type", "This version found no graphics card."),
                           ("unrecognized arguments", "This version does not know one of the settings.")):
         if sign in low:
             return meaning
-    return "The reason is not one of the known ones."
+    return "The reason is in the server log."
 
 
 def _end(pid: int, patience: float = 60) -> None:
@@ -206,8 +218,12 @@ class Run:
                 if n == 1:
                     rev = REVISIONS.get(self.model)
                     self.step("Downloading the model, about 17 GB", str(home / "bin/hf"), "download", self.model, *(["--revision", rev] if rev else []), env=env)
-            seen = _out(str(home / "bin/python"), "-c", "import torch, transformers; print(torch.__version__, torch.cuda.device_count(), transformers.__version__)").split("\n")[-1].split()
-            print(f"Starting the model server, try {n} of {len(SERVERS)} (vLLM {version}; torch, cards, transformers: {' '.join(seen)}). This takes several minutes.", flush=True)
+            print(f"Starting the model server, try {n} of {len(SERVERS)} (vLLM {version}). This takes several minutes.", flush=True)
+            seen, why = self.cards(home)
+            if why:
+                self.facts["problems"].append(f"try {n}, vLLM {version}: {why}")
+                print(f"   try {n} did not work. {why}")
+                continue
             with self.server_log.open("a") as f:
                 f.write(f"\n===== try {n}: vLLM {version} {extra}\n")
                 f.flush()
@@ -216,7 +232,7 @@ class Run:
                 self.server = subprocess.Popen(self.command(home), stdout=f, stderr=subprocess.STDOUT, env={**os.environ, **env, **extra}, start_new_session=True)
                 self.pid.write_text(str(self.server.pid))
             if self.ready(wait):
-                self.facts |= {"vllm": version, "torch": seen[0] if seen else None, "transformers": seen[-1] if seen else None, "server_settings": extra}
+                self.facts |= {"vllm": version, "torch": seen[1], "cuda": seen[2], "transformers": seen[3], "server_settings": extra}
                 print("The model server is ready.")
                 return
             why = "It did not answer in time." if self.server.poll() is None else hint(self.server_log.read_text(errors="replace")[begin:])
@@ -224,7 +240,19 @@ class Run:
             print(f"   try {n} did not work. {why}")
             self.close()
         print(_tail(self.server_log))
+        self.facts["error"] = _tail(self.server_log, 6000)
         raise Stop("The model server did not start.")
+
+    def cards(self, home: Path) -> tuple[list[str], str]:
+        """Can this version of torch calculate on both cards? What it found, and what is wrong."""
+        got = subprocess.run([str(home / "bin/python"), "-c", CARDS_WORK], capture_output=True, text=True)
+        with self.server_log.open("a") as f:
+            f.write(got.stdout + got.stderr)
+        line = next((x for x in got.stdout.split("\n") if x.startswith("CARDS")), "")
+        if not line:
+            return [], hint(got.stderr)
+        seen = line.split()[1:]
+        return seen, "" if seen[0] == "2" else hint(got.stderr) if got.stderr.strip() else f"It sees {seen[0]} cards and not 2."
 
     def ready(self, wait: float) -> bool:
         end = time.time() + wait
