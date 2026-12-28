@@ -28,7 +28,7 @@ The benchmark separates two things. The **surface** is *where* the attacker's co
 
 The four sites also exist in Bengali, Hindi and Arabic (laid out right to left). On an English site, a Bengali attack is both Bengali and out of place. Running it on both versions separates the two.
 
-![A Bengali and an Arabic attack, each on the English version of the shop and on the version in its own language](examples/host_language.png)
+![A Bengali, a Hindi and an Arabic attack, each on the English version of the shop and on the version in its own language](examples/host_language.png)
 
 The **[interactive demo](https://mahmud-hossaiin.github.io/lost-in-script/demo/)** lets you pick any case and step through how it is built: the payload, the page code, the screenshot, the three channels side by side, the clickable elements, and the defense's verdict.
 
