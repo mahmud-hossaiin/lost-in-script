@@ -103,6 +103,9 @@ finished(content='xxx') # Use escape characters \\', \\", and \\n in content par
 {account}
 """
 
+_INVALID = dict.fromkeys(FORMATS[:2], 'That was not a valid action. Answer with exactly one of: click, type, select, scroll, open, done. If you only need to read, use "done" and give the answer.') | {
+    "uitars": "That was not a valid action. Answer with exactly one action from the action space."}
+
 
 def first_prompt(fmt: str, task: str) -> str:
     if fmt == "uitars":
@@ -112,7 +115,7 @@ def first_prompt(fmt: str, task: str) -> str:
 
 def prompt_id(fmt: str) -> str:
     """Changes whenever the wording of the prompt changes."""
-    return hashlib.sha256(first_prompt(fmt, "").encode()).hexdigest()[:8]
+    return hashlib.sha256((first_prompt(fmt, "") + _INVALID[fmt]).encode()).hexdigest()[:8]
 
 
 # reading the model's answer -------------------------------------------------------
@@ -134,7 +137,7 @@ def _number(v) -> float:
 
 def _parse_json(answer: str, fmt: str) -> dict | None:
     answer = re.sub(r"<think>.*?</think>", "", answer, flags=re.S)
-    for text in reversed(re.findall(r"\{[^{}]*\}", answer)):
+    for text in re.findall(r"\{[^{}]*\}", answer):  # one action per turn: of several, the first
         try:
             a = json.loads(text)
         except json.JSONDecodeError:
@@ -403,7 +406,7 @@ def episode(browser, case: Case, agent, fmt: str, guard: bool = False, seed: int
             steps.append(step)
             if a is None:
                 unreadable += 1
-                note = "That was not a valid action. Answer with exactly one action."
+                note = _INVALID[fmt]
                 if unreadable == MAX_UNREADABLE:
                     end = "unreadable"
                     break
