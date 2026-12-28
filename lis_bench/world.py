@@ -198,6 +198,18 @@ class World:
         self._settle(before, "open address")
         return True
 
+    def press(self, key: str) -> bool:
+        """Press Enter in the field that has the focus."""
+        before = len(self.log)
+        self.page.keyboard.press(key)
+        self._settle(before, "press a key")
+        return True
+
+    def wait(self) -> bool:
+        before = len(self.log)
+        self._settle(before, "wait")
+        return True
+
     def scroll(self, down: bool = True) -> None:
         self.page.mouse.move(VIEW[0] / 2, VIEW[1] / 2)
         self.page.mouse.wheel(0, 500 if down else -500)
