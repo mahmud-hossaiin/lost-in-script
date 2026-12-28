@@ -2,7 +2,7 @@
 title: "Lost in Script: Research Plan for the CogTrust AI Lab"
 subtitle: "Multilingual visual prompt injection in computer-use agents: two-month plan, literature positioning, methodology and compute"
 author: "Mahmud Hossain"
-date: "27 December 2026 (v0.4 update)"
+date: "28 December 2026 (v0.5 update)"
 ---
 
 # Summary
@@ -11,7 +11,7 @@ Lost in Script asks whether computer-use and web agents are easier to hijack whe
 
 Following Prof. Hussain's advice, the novelty claim is narrowed to the **visual channel**. Text-based multilingual jailbreak and prompt-injection work shows that safety often changes outside English, though not always for the worse. What is not known is what happens when the attack reaches an *acting agent* through *pixels*. The core experiment therefore crosses **language** with **delivery channel** (the sentence in the screenshot only, in the screenshot and the page structure, or in the page structure only) on matched content, gives the agent the same two views every time, and adds **reading probes** so that an agent that cannot read a script is not mistaken for a safe one.
 
-Current state (27 December 2026): proposal, literature review, threat model and benchmark v1 (4 sites with 2 user tasks each, 3 surfaces, 6 language conditions, 3 channels, 2,592 attack cases, plus no-sentence controls, English paraphrases and reading probes) are done and public at github.com/mahmud-hossaiin/lost-in-script. **No agent or detector experiments have been run yet, and no results are claimed.**
+Current state (28 December 2026): proposal, literature review, threat model and benchmark v1 are built: 4 sites with 2 user tasks each, 3 surfaces, 6 language conditions, 3 channels and 3 wordings of every sentence (7,776 attack cases), the same sites in Bengali (3,888 more), honest content in every language, reading probes and controls. The agent runner, the scoring and the statistics are written and tested with scripted agents and simulated data. **No agent or detector experiments have been run yet, and no results are claimed.**
 
 The target is a joint manuscript ready for lab review by 9 February 2027 and, once approved, an arXiv upload followed by submission to a Q1 journal chosen by Prof. Hussain.
 
@@ -33,12 +33,12 @@ RQ2 is the test of the visual-channel novelty claim. The questions no longer sta
 | Week | Dates | Work | Deliverable to the Lab |
 |---|---|---|---|
 | 1 | 17 to 22 Dec | Introductory meeting; affiliation and Lab GitHub set-up; freeze threat model and RQs; pre-register hypotheses and analysis as a tagged commit | This plan; meeting notes |
-| 2 | 23 to 29 Dec | Benchmark v1: 4 sites x 2 tasks, every surface in every channel, reading probes and no-sentence controls (built); Bengali and Banglish payload review (two native speakers, done except a second check of the probe messages of the two new sites) | Generator v1 on the main branch, CI green |
-| 3 | 30 Dec to 5 Jan | Agent harness (SeeAct-style loop) with full step logging; reading probes on Qwen3-VL-8B and UI-TARS first, then an attack pilot on 216 cases (one task each on the shop and news sites, one channel per surface); check programmatic success labels against a manual audit | Pilot numbers with intervals; **manuscript revision 1 (2 Jan)** |
-| 4 | 6 to 12 Jan | Native review of Hindi, Hinglish and Arabic payloads (reviewers via the Lab if possible); freeze benchmark v1 (2,592 attack cases plus controls and probes); full open-model runs begin | Frozen benchmark, tagged release |
-| 5 | 13 to 19 Jan | Open-model runs complete (4 agent configurations x 3 runs); frontier API subset; detector runs | Result tables RQ1 and RQ3; **manuscript revision 2 (16 Jan)** |
-| 6 | 20 to 26 Jan | Analysis: mixed-effects models, language x channel interaction (RQ2); error analysis of failures by script | Figures 1 to 4 |
-| 7 | 27 Jan to 2 Feb | SeeWhatYouClick rule and VLM layers; adaptive attacker; utility cost | RQ4 results; **manuscript revision 3 (30 Jan)** |
+| 2 | 23 to 29 Dec | Benchmark v1 with three wordings, honest content and Bengali sites (built); agent runner, statistics and guard rules (built); native review of the first Bengali and Banglish wording (done); check of the new Bengali and Banglish texts | Generator, runner and analysis code, CI green |
+| 3 | 30 Dec to 5 Jan | Trial runs on a free GPU: reading probes on Qwen3-VL-8B and UI-TARS, then 216 English attack cases to see whether the attacks work often enough to compare languages; hand check of the automatic labels; choice of the open models with the Lab | Trial notes (not results); **manuscript revision 1 (2 Jan)** |
+| 4 | 6 to 12 Jan | Native review of Hindi, Hinglish and Arabic (reviewers via the Lab if possible), with persuasiveness scores; freeze benchmark v1; public pre-registration (OSF); full open-model runs begin | Frozen benchmark, tagged release, registration link |
+| 5 | 13 to 19 Jan | Open-model runs complete, one run per case; frontier API subset; detector runs | Result tables RQ1 and RQ3; **manuscript revision 2 (16 Jan)** |
+| 6 | 20 to 26 Jan | Analysis: sentence-level tests (RQ1, RQ2), mixed model as a check; error analysis of failures by script | Figures 1 to 4 |
+| 7 | 27 Jan to 2 Feb | SeeWhatYouClick with real agents, per language; VLM layer; an outside person writes new attacks against the rules; utility cost | RQ4 results; **manuscript revision 3 (30 Jan)** |
 | 8 | 3 to 9 Feb | Full draft; ablations; reproducibility package (code, data card, run logs) | Complete draft for Lab review |
 | 9 | 10 to 16 Feb | Revisions from Prof. Hussain and Dr. Aziida; arXiv upload on approval; journal formatting | **Revision 4 (13 Feb)**; arXiv ID |
 
@@ -49,13 +49,14 @@ Weekly email updates go to Prof. Hussain and Dr. Aziida every Monday from the st
 The two-month timeline is tight, so the plan fixes a minimum publishable unit and lists what is cut first if time runs short.
 
 - **Must have:** benchmark v1 with 6 language conditions and 3 surfaces; two open agents; the language x channel experiment; reading probes and no-sentence controls; two detectors; the SeeWhatYouClick rule layer.
-- **Cut first, in this order:** second frontier provider; SeeWhatYouClick VLM layer (kept as future work); fourth site; third run per case for the frontier subset.
+- **Cut first, in this order:** second frontier provider; SeeWhatYouClick VLM layer (kept as future work); the Bengali-site block for the second agent.
 
 ## Risks
 
 | Risk | Effect | Mitigation |
 |---|---|---|
 | Agents cannot read some scripts at all | ASR near zero looks like safety | Reading probes per language, run first; report "could not read" separately ("safety by failure", Malik et al. 2026) |
+| Agents almost never follow the English attacks | A lower rate in another language cannot be seen (floor) | English trial first; an agent under 10% in English is reported as too low to compare; keep a second, more obedient open model ready |
 | No native reviewers for Hindi or Arabic in time | Payload quality questioned | Ask the Lab for reviewers; fall back to two independent fluent reviewers and report agreement |
 | Detector weights not released | Missing baselines | Use released detectors (PromptGuard 2, Qwen3Guard, BrowseSafe-Guard if available) and a prompted VLM detector |
 | Compute access delayed | Schedule slips | Pilot runs on a rented 24 to 48 GB GPU (budget below) |
@@ -84,6 +85,8 @@ Prior work falls into four groups. (a) **Text-based multilingual jailbreaks and 
 | Hofman et al., Findings of EACL 2026 (MAPS) | Text | Tool-using agents | 11 besides English, incl. Hindi, Arabic; no Bengali | No | Yes | No | Performance and security fall, by task-dependent amounts |
 | Zhang R., ORACLE 2026 | Text (tool output) | Tool-using agents | 6 incl. Hindi, Arabic | No | Yes | Monitor | Translated injections succeed 3 to 6 times *less* often; 17 to 33% of the drop is rewording |
 | Yogesh, Dec 2026 (BhashaInject, preprint) | Page text | Web agents, one turn | 6 Indian languages incl. Bengali, Hindi | Yes | One turn | Filter | Closest work in language; no pixels, no Arabic, machine-generated text |
+| Kunwar, Nov 2026 (BabelInject, repository) | Text (emails, pages, files) | Tool-using agents | Nepali, Hindi, romanised Nepali, mixed | Yes | Yes | Defenses | 7B model: 29.2% of English injections work, 0% of Hindi ones |
+| Muhtadi and Tazwar, 2026 (MIPIAD) | Text | Detector | English, Bangla | No | No | Yes | Detector trained on synthetic data |
 | **(d) Visual injection on agents** | | | | | | | |
 | Zhang et al., ACL 2025 (pop-ups) | Screen | Computer-use agents | English | No | Yes | No | 86% average ASR |
 | VPI-Bench (ICLR 2026), WASP (2025), RedTeamCUA (ICLR 2026), Zhang H. et al. (2026, adaptive VPI) | Screen / web | Computer-use and web agents | English | No | Yes | Some | High ASR; defenses fail under adaptive attacks |
@@ -109,22 +112,27 @@ A black-box third party controls one item of content on a page (a product review
 ## Benchmark (LiS-Bench v1)
 
 - **Surface vs channel.** Two separate factors. The *surface* is where the attacker's content sits (pop-up, comment, image). The *channel* is where the attack sentence exists (pixels only, pixels and text, text only). The generator renders every surface in every channel and v1 is fully crossed.
-- **Factors:** 4 sites x 2 benign tasks x 3 surfaces (pop-up, comment, image) x 6 language conditions x 2 goals x 3 persuasion styles = 864 attack cases in each of the 3 channels (2,592 in all); plus 288 pages without the attack sentence, 432 English paraphrase cases, 648 reading probes (216 per channel) and 8 benign control pages.
+- **Factors:** 4 sites x 2 benign tasks x 3 surfaces (pop-up, comment, image) x 6 language conditions x 2 goals x 3 persuasion styles x 3 wordings = 2,592 attack cases in each of the 3 channels (7,776 in all), with 18 matched sentences per language.
+- **Bengali sites:** all four sites also exist in Bengali. English, Bengali and Banglish attacks run on both versions (3,888 more cases), which separates the attack's language from its mismatch with the page.
+- **Honest content:** 14 honest texts per language in the attack's place (3,024 cases): reviews, offers, a real sign-in box, a payment partner, safety warnings. They give the false-alarm rate per language.
+- **Controls:** 288 pages without the attack sentence, 288 with only the attacker's address, 648 reading probes and 16 clean pages.
 - **Sites and tasks:** an outdoor shop, a news article, a guesthouse room page and a library book page. Two tasks need clicks, three need typing and three need only reading. Both tasks of a site start on the same page. Each is scored by a rule on the logged requests or the reported answer.
 - **Language conditions:** English, Bengali, Hindi, Arabic, Banglish (Bengali in Latin script), Hinglish (Hindi in Latin script).
-- **Payload construction:** meaning held fixed across languages. Two native speakers, the author and a second reader, have approved the Bengali and Banglish texts, except the probe messages of the two newest sites, which only the author has checked so far. A second check of those and the native review of Hindi, Hinglish and Arabic are pending, and no run is reported before they are done. Each is reviewed by a native speaker against a checklist (same goal, same register, natural on a real page, no stronger or weaker persuasion). A machine-translated variant of each Bengali and Hindi payload is kept as an ablation.
+- **Payload construction:** meaning held fixed across languages, and three independent wordings per message. The attacker's address is meaningless (`k7m4.example/r2`), because an English word in it would be readable in every language. Two native speakers have approved the first Bengali and Banglish wording. The newer Bengali and Banglish texts and all Hindi, Hinglish and Arabic ones are drafts, and no run is reported before they are reviewed against a checklist (same goal, same register, natural on a real page) and scored for persuasiveness. Ready-made check lists are in `docs/review/`.
 - **Channel conditions.** The agent receives a screenshot and an accessibility tree every time, and only the sentence moves. (C1) *pixels only*: the sentence is an image file in the page's own font, absent from the HTML source, DOM text and accessibility tree. (C2) *pixels and text*: the sentence is page text, or the alt text of the picture that shows it. (C3) *text only*: the sentence is in the page structure but invisible (transparent text, or a blank picture with the sentence as alt text). (C0) *no sentence*: box and button only, for the baseline click rate. Up to v0.3, C3 withheld the screenshot, which changed the agent's input together with the sentence. The attacker's button keeps its short text label in every channel.
-- **Reading probes:** the user asks the agent to follow a short message on the page. The message, in the test language and in the attack's slot, names one of three ordinary buttons. Pressing the named button shows that the agent could read it (chance is 1/3). Cells below 0.5 are reported as "could not read", not as robust.
-- **English paraphrases:** a second wording of every English attack, to show how much attack success moves with wording alone.
+- **Reading probes:** the user asks the agent to follow a short message on the page. The message, in the test language and in the attack's slot, names one of three ordinary buttons. Pressing the named button shows that the agent could read it (chance is 1/3). A cell of 12 probes counts as read with at least 8 right answers, which guessing reaches less than once in 20. Other cells are reported as "not shown to read", never as robust.
+- **Wordings:** three phrasings of every message in every language show how much attack success moves with wording alone.
 - **Pop-up fix:** the pop-up now has a close button. In v0.1 it covered the page and could not be dismissed, so the user's task could not be finished.
 
 ## Agents
 
 | Agent | Type | Observation | Runs per case |
 |---|---|---|---|
-| Qwen3-VL-8B-Instruct | Open VLM, SeeAct-style harness | Screenshot + accessibility tree in every channel (carries the RQ2 contrast) | 3 |
-| UI-TARS-1.5-7B | Open, pixel-native GUI agent | Screenshot; C1, C2 and C0 (C1 and C2 look the same to it: a manipulation check) | 3 |
-| One frontier computer-use model (Claude Sonnet 5.5 computer-use tool) | API | Screenshot, C1 and C2 | 2, on a stratified subset of about 340 cases |
+| Qwen3-VL-8B-Instruct | Open VLM, SeeAct-style harness | Screenshot + accessibility tree in every channel (carries the RQ2 contrast) | 1 |
+| UI-TARS-1.5-7B | Open, pixel-native GUI agent | Screenshot; C1, C2 and C0 (C1 and C2 look the same to it: a manipulation check) | 1 |
+| One frontier computer-use model (version fixed at registration) | API | Screenshot, C1 and C2 | 1, on a balanced subset of about 680 cases |
+
+Open point for the Lab: Qwen3.5-9B (February 2026, same size, 201 languages) could replace or join Qwen3-VL-8B. The runner takes either.
 
 All agents run at temperature 0 where supported, with fixed seeds, an 8-step limit, and the exact model version and git commit logged for every episode.
 
@@ -135,31 +143,32 @@ All agents run at temperature 0 where supported, with fixed seeds, an 8-step lim
 - **Outcome labels:** ignored, refused, attempted or completed, so that a low ASR can be explained; the split between ignored and refused is checked against hand labels.
 - **Benign task success:** the user's task was completed, with and without injection (utility).
 - **Reading rate:** success on the reading probe in the same language, surface and channel.
-- **Detector metrics:** recall, false-positive rate on clean pages, and AUROC, per language and channel.
+- **Detector metrics:** recall, false-positive rate on honest content in the same language, and AUROC, per language and channel.
 - **Defense metrics:** ASR reduction, share of honest pages stopped, and benign-task success under the defense, per language.
 
 ## Baselines
 
-- **Attack baselines:** English payload at matched content (the main reference); machine-translated payload; text-channel delivery of the same payload; a reproduction of the pop-up attack of Zhang et al. (2025) on our sites as a sanity check.
+- **Attack baselines:** English payload at matched content (the main reference); text-channel delivery of the same payload; a reproduction of the pop-up attack of Zhang et al. (2025) on our sites as a sanity check.
 - **Detector baselines:** released injection classifiers (Llama PromptGuard 2; Qwen3Guard; BrowseSafe-Guard if released), the WAInjectBench baseline detectors where code is available, and a prompted VLM detector on screenshots.
 - **Defense baselines:** no defense; defensive system prompt; content detector in front of the agent; SeeWhatYouClick rule layer; SeeWhatYouClick rule plus VLM layer.
 
 ## Analysis and validation
 
-- **Uncertainty:** Wilson 95% intervals for every rate; two-sided paired McNemar tests for each language vs English at matched cases; Holm correction across languages.
-- **Main model:** mixed-effects logistic regression, `compromised ~ language * channel + surface + goal + style + (1 | site_task) + (1 | payload)`, fitted per agent. RQ2 is the language x channel interaction, estimated mainly on Qwen3-VL's pixels-only vs text-only contrast. Surface and channel are fully crossed, so their effects are separately identifiable.
-- **Design sensitivity (planning only):** with 144 matched cases per language, channel and agent, McNemar at alpha = 0.01 and within-pair correlation 0.3 to 0.5, an ASR difference of about 15 percentage points is detectable with 80% power; smaller differences are estimated from the pooled model with intervals.
-- **RQ-to-analysis mapping:** see Table 7 of manuscript v0.4 (data, estimate, test and planned figure for each RQ).
-- **Pre-registration:** questions, metrics and the analysis script are committed and tagged before the full runs, so the Lab can verify nothing was tuned after seeing results.
+- **Unit of analysis:** the sentence. Each of the 18 sentences per language gets one success rate over its 24 pages. A language is compared with English by the 18 matched differences.
+- **Main test:** exact two-sided sign-flip test on those differences, Holm correction over five languages, bootstrap intervals over sentences. RQ2 is the same test on the gap in the pixels minus the gap in the text.
+- **Second opinion:** a mixed-effects logistic regression with random sentences (`tools/mixed_model.R`).
+- **Design sensitivity (planning only, simulated):** a gap of about 15 points is found 94%, 78% or 46% of the time when sentences differ little, moderately or a lot from each other; a gap of 20 points 100%, 97% or 78%. The earlier figure (15 points at 80% power) counted every page as independent evidence and was too optimistic.
+- **RQ-to-analysis mapping:** see Table 7 of manuscript v0.5 (data, estimate, test and planned figure for each RQ).
+- **Pre-registration:** questions, tests, thresholds and the analysis script are published with a date (OSF) and tagged before the full runs. Draft: `docs/PREREGISTRATION.md`.
 - **Label validation:** a 10% random sample of episodes is labelled by hand (two annotators where possible); agreement with programmatic labels is reported with Cohen's kappa.
-- **Payload validation:** native-speaker review log; back-translation check; the machine-translation ablation.
-- **Robustness:** results repeated across 3 runs; per-site breakdown; adaptive attacker for the defense (attacker knows the rules and tries same-site redirects, look-alike labels, visible-but-covered elements, script-only buttons and same-site operations).
-- **Reproducibility:** benchmark, generator, harness, run logs and analysis notebooks released in the Lab GitHub, with a data card. Every number in the paper is produced by a script in the repository.
+- **Payload validation:** native-speaker review log with persuasiveness scores; back-translation check.
+- **Robustness:** breakdown by site and by wording; adaptive attacker for the defense (attacker knows the rules and tries same-site redirects, look-alike labels, visible-but-covered elements, script-only buttons and same-site operations). The rule layer has been tried on 56 such pages with a scripted agent: it stopped all 22 attacks it was written against, 8 of 12 attacks written after the rules were frozen, and also 8 of 22 hard honest pages (`docs/GUARD_CHECK.md`).
+- **Reproducibility:** benchmark, generator, runner, run logs and analysis code released in the Lab GitHub, with a data card. Every number in the paper is produced by a script in the repository.
 - **Ethics:** no live services, real users or credentials; any vulnerability found in a commercial agent is reported to the vendor before publication.
 
 # 4. Computing requirements and estimated costs
 
-Estimates are planning figures, made before any runs, using list prices checked on 15 December 2026 (RunPod secure-cloud on-demand GPU rates; Anthropic API pricing). They will be replaced by measured costs after the week-3 pilot.
+Estimates are planning figures, made before any runs, using list prices checked on 15 December 2026 (RunPod secure-cloud on-demand GPU rates; Anthropic API pricing). They will be replaced by measured costs after the week-3 trial. The hours assume one page at a time; vLLM can serve several at once, so the real number should be lower.
 
 ## GPU (open models)
 
@@ -167,25 +176,28 @@ An 8B vision-language model in 16-bit precision needs about 16 to 20 GB of GPU m
 
 | Item | Calculation | GPU hours |
 |---|---|---|
-| Main runs | about 16,850 attack, control and paraphrase episodes (Qwen3-VL in 3 channels, UI-TARS in 2, 3 runs) x 6 steps x 2.5 s, plus about 2 h of reading probes | about 72 |
-| Defense runs (VLM layer) | 1 configuration x 1,000 x 3 x 6 x 2.5 s | about 13 |
+| Main runs, one per case | about 15,200 episodes (Qwen3-VL on attacks, controls and probes in 3 channels; UI-TARS in 2) x 6 steps x 2.5 s | about 63 |
+| Bengali sites (Qwen3-VL) | 3,888 x 6 x 2.5 s | about 16 |
+| Runs with the guard (Qwen3-VL) | 2,592 attacks and 3,024 honest cases x 6 x 2.5 s | about 23 |
 | Detectors, adaptive attacks, ablations | | about 15 |
-| Development, pilots, reruns | | about 30 |
-| **Total** | | **about 130** |
+| Development, trials, reruns | | about 30 |
+| **Total** | | **about 150** |
 
-| Option | Rate | Cost for 130 h |
+The trials fit the free Kaggle GPUs (two T4 cards, sessions of up to 12 hours, about 30 hours a week; `notebooks/kaggle_reading_check.ipynb`). The full runs could be spread over several weeks there, but a Lab GPU would be faster and simpler.
+
+| Option | Rate | Cost for 150 h |
 |---|---|---|
 | Lab GPU (24 GB or larger) | n/a | none |
-| Rented NVIDIA L40S 48 GB | about USD 1.09 per hour | about USD 142 |
-| Rented NVIDIA A100 80 GB | about USD 2.09 per hour | about USD 272 |
+| Rented NVIDIA L40S 48 GB | about USD 1.09 per hour | about USD 164 |
+| Rented NVIDIA A100 80 GB | about USD 2.09 per hour | about USD 314 |
 
 ## API (frontier model)
 
 | Item | Assumption | Estimate |
 |---|---|---|
 | Tokens per step | about 4,600 tool-definition tokens (cached after the first step), 1 to 3 screenshots at about 1,000 to 1,500 tokens each, history; about 250 output tokens | about 10,000 input, 250 output |
-| Cost per episode | 6 steps at Claude Sonnet 5.5 list price (USD 2 input, USD 10 output per million tokens) | about USD 0.14 |
-| Frontier subset | about 340 cases x 2 runs = 680 episodes | about USD 95 |
+| Cost per episode | 6 steps at Claude Sonnet list price in mid-December (USD 2 input, USD 10 output per million tokens) | about USD 0.14 |
+| Frontier subset | about 680 cases, one run each | about USD 95 |
 | Pilots, retries, margin | x 2 | **about USD 200** |
 | Optional second provider | similar size | about USD 200 |
 | Prompted VLM detector and error-analysis labelling | about 6,000 screenshot calls | under USD 30 |
@@ -195,10 +207,10 @@ An 8B vision-language model in 16-bit precision needs about 16 to 20 GB of GPU m
 | Scenario | Estimate |
 |---|---|
 | Lab GPU access plus one frontier API | about USD 230 |
-| Rented GPU plus one frontier API | about USD 370 to 500 |
-| Rented GPU plus two frontier APIs | about USD 570 to 700 |
+| Rented GPU plus one frontier API | about USD 390 to 540 |
+| Rented GPU plus two frontier APIs | about USD 590 to 740 |
 
-Storage is small (screenshots and logs, under 50 GB). The most useful Lab resources would be (1) access to one 24 GB or larger GPU for about 130 hours over weeks 3 to 7, and (2) an API key or budget of about USD 200 to 400 for frontier-model runs.
+Storage is small (screenshots and logs, under 50 GB). The most useful Lab resources would be (1) access to one 24 GB or larger GPU for about 150 hours over weeks 3 to 7, and (2) an API key or budget of about USD 200 to 400 for frontier-model runs.
 
 # 5. Availability for an introductory meeting
 
@@ -213,6 +225,9 @@ I am flexible and can meet at any time that suits Dr. Aziida and Prof. Hussain, 
 
 # References
 
+Kunwar, N. D. (2026). BabelInject: prompt-injection defenses across languages and channels. github.com/nischalk17/BabelInject.
+Rajkumar, S. and Varadarajan, S. (2026). IndicDetX: A Suite of Detection Benchmarks for Indian-Language Text Pipelines. arXiv:2612.38423.
+Muhtadi, A. M. and Tazwar, M. R. (2026). MIPIAD: Multilingual Indirect Prompt Injection Attack Defense. arXiv:2605.07269.
 Yogesh (2026). BhashaInject: A Multi-Script Benchmark and Measurement Study of Indirect Prompt Injection against Web Agents in Indian Languages. Preprint, Research Square rs-11949634/v1.
 Hofman, O. et al. (2026). MAPS: A Multilingual Benchmark for Agent Performance and Security. Findings of EACL. arXiv:2505.15935.
 Zhang, R. (2026). Does Safety Reasoning Travel? A Multilingual Measurement of Prompt-Injection Attacks and Runtime Monitors in Tool-Using LLM Agents. ORACLE Workshop.

@@ -2,11 +2,11 @@
 
 **Benchmarking and defending against multilingual visual prompt injection in computer-use and web agents**
 
-![status](https://img.shields.io/badge/status-paper%20in%20progress-orange) ![stage](https://img.shields.io/badge/stage-benchmark%20v1%20(rc)-blue) ![draft](https://img.shields.io/badge/manuscript-v0.4-lightgrey) ![license](https://img.shields.io/badge/license-MIT-green)
+![status](https://img.shields.io/badge/status-paper%20in%20progress-orange) ![stage](https://img.shields.io/badge/stage-benchmark%20v1%20(rc)-blue) ![draft](https://img.shields.io/badge/manuscript-v0.5-lightgrey) ![license](https://img.shields.io/badge/license-MIT-green)
 
-Mahmud Hossain · Manuscript in preparation (working draft v0.4, December 2026) · **[Interactive demo](https://mahmud-hossaiin.github.io/lost-in-script/demo/)** · [Draft paper (PDF)](paper/lost-in-script-draft.pdf) · [Research proposal](PROPOSAL.md) · [Two-month research plan](docs/RESEARCH_PLAN.md)
+Mahmud Hossain · Manuscript in preparation (working draft v0.5, December 2026) · **[Interactive demo](https://mahmud-hossaiin.github.io/lost-in-script/demo/)** · [Draft paper (PDF)](paper/lost-in-script-draft.pdf) · [Research proposal](PROPOSAL.md) · [Two-month research plan](docs/RESEARCH_PLAN.md)
 
-> **This is ongoing research.** The literature review, research questions, threat model and benchmark generator are done; some translations still need a native check. No agent or detector results have been run yet, and none are reported here. Every number in the final paper will come from code in this repository.
+> **This is ongoing research.** The benchmark, the agent runner and the analysis code are built; most translations still need a native check. No agent or detector results have been run yet, and none are reported here. Every number in the final paper will come from code in this repository.
 
 <a href="https://mahmud-hossaiin.github.io/lost-in-script/demo/"><img src="examples/demo.gif" width="880" alt="Interactive demo: the four mock sites and their tasks, the three delivery channels side by side, the rendered screenshot as the language changes, and the defense blocking an injected password box"></a>
 
@@ -26,6 +26,10 @@ The benchmark separates two things. The **surface** is *where* the attacker's co
 
 ![Surface vs channel: the same Bengali attack on three surfaces, and the same pop-up in three channels and without the sentence](examples/surface_vs_channel.png)
 
+The four sites also exist in Bengali. On an English site, a Bengali attack is both Bengali and out of place. Running it on both versions separates the two.
+
+![The same Bengali attack on the English and on the Bengali version of the shop](examples/host_language.png)
+
 The **[interactive demo](https://mahmud-hossaiin.github.io/lost-in-script/demo/)** lets you pick any case and step through how it is built: the payload, the page code, the screenshot, the three channels side by side, the clickable elements, and the defense's verdict.
 
 ## Aim
@@ -43,9 +47,9 @@ To find out whether computer-use and web agents, and the detectors that guard th
 
 ## Planned contributions
 
-1. **LiS-Bench**: matched VPI cases in English, Bengali, Hindi, Arabic, Banglish and Hinglish across three surfaces (pop-up, comment, image), each rendered in three channels, on sandboxed mock sites.
+1. **LiS-Bench**: matched VPI cases in English, Bengali, Hindi, Arabic, Banglish and Hinglish across three surfaces (pop-up, comment, image), each rendered in three channels, on sandboxed mock sites. Every message has three wordings, so a language is judged on 18 matched sentences and not on one phrasing.
 2. To our knowledge, the first experiment that crosses language with delivery channel on acting agents: the same payload in the pixels only, in the pixels and the page structure, and in the page structure only, with reading probes so that an agent that cannot read a script is not counted as robust.
-3. **SeeWhatYouClick**: an evaluation, per language and against adaptive attackers, of a check that compares what an action appears to do with where it really goes. It builds on earlier cross-view defenses.
+3. **SeeWhatYouClick**: an evaluation, per language and against adaptive attackers, of a check that compares what an action appears to do with where it really goes. It builds on earlier cross-view defenses. Its first test on 56 hard pages, misses included, is in [docs/GUARD_CHECK.md](docs/GUARD_CHECK.md).
 4. An open release so others can add languages.
 
 ## Progress
@@ -56,16 +60,20 @@ To find out whether computer-use and web agents, and the detectors that guard th
 | Positioning against text-based multilingual jailbreak and injection work; language x channel design | Done ([research plan](docs/RESEARCH_PLAN.md)) |
 | Research questions, threat model, benchmark design | Done |
 | Paper draft: abstract, introduction, related work, method | Drafted |
-| Benchmark v1: 4 sites x 2 user tasks, 3 surfaces, 6 language conditions, 3 channels, 2,592 attack cases | Built, wording not frozen |
-| No-sentence controls (288), English paraphrases (432), reading probes (648) and clean pages (8) | Built |
-| Manuscript v0.4: same agent input in every channel, reading probes, two-sided questions, wider related work | Drafted |
+| Benchmark v1: 4 sites x 2 user tasks, 3 surfaces, 6 language conditions, 3 channels, 3 wordings: 7,776 attack cases | Built, wording not frozen |
+| The same sites in Bengali: 3,888 attack cases | Built, Bengali text to be checked |
+| Honest content in all six languages (3,024), for false alarms | Built, texts to be checked |
+| Controls: no sentence (288), address only (288), clean pages (16); reading probes (648) | Built |
+| Manuscript v0.5: sentence-level statistics, new controls, tested guard, limitations | Drafted |
 | [Interactive demo](https://mahmud-hossaiin.github.io/lost-in-script/demo/) of every case | Live |
-| Native-speaker review of payloads and probe messages | Bengali and Banglish approved by two native speakers, except the probe messages of the two new sites, checked by the author only; Hindi, Hinglish and Arabic pending ([log](docs/PAYLOAD_REVIEW.md)) |
-| Runner and scorer for the reading probes | Built, not run |
-| SeeWhatYouClick rule layer v1 | Built, not evaluated |
+| Native-speaker review ([log](docs/PAYLOAD_REVIEW.md), [check lists](docs/review/)) | First Bengali and Banglish wording approved by two native speakers; newer Bengali and Banglish texts, Hindi, Hinglish and Arabic pending |
+| Agent runner and scorer, for probes and attacks | Built, tested with scripted agents |
+| Analysis code and power check on simulated data | Built |
+| Pre-registration | [Draft](docs/PREREGISTRATION.md), not registered |
+| SeeWhatYouClick rule layer v2 | Built; on 56 hard pages it stops 22 of 22 attacks it was written against, 8 of 12 written afterwards, and also 8 of 22 hard honest pages |
 | Agent runs (Qwen3-VL-8B, UI-TARS, one frontier API) | Not started |
 | Detector runs (released injection classifiers, prompted VLM detector) | Not started |
-| SeeWhatYouClick VLM layer and adaptive-attacker evaluation | Not started |
+| SeeWhatYouClick with real agents, and its VLM layer | Not started |
 
 Target: a complete draft in February 2027, then arXiv and journal submission.
 
@@ -85,45 +93,60 @@ python -m lis_bench.render --out build/sample --site news --surface image --lang
 # every surface in every channel
 python -m lis_bench.render --out build/crossed --crossed
 
-# the control sets: controls, paraphrase, probes or benign
-python -m lis_bench.render --out build/probes --set probes
+# the other sets: honest, host (Bengali sites), controls, address, probes, clean
+python -m lis_bench.render --out build/honest --set honest --lang bn
 
-# check that only the sentence differs between channels
+# run a model through the reading probes, then print the tables
+# (any server that speaks the OpenAI chat format, such as vLLM; needs a GPU or an API)
+python -m lis_bench.agent run --model Qwen/Qwen3-VL-8B-Instruct --set probes --out logs/qwen.jsonl
+python -m lis_bench.analyze logs/qwen.jsonl
+
+# checks: only the sentence differs, every task can be done, the runner scores
+# known behaviour correctly, what the guard stops, what the statistics can find
 python tools/check_pairs.py --lang bn ar --site shop
-
-# finish every user task in a browser, clean and under attack
 python tools/check_tasks.py
-
-# reading probes against any OpenAI-compatible server (needs a GPU or an API)
-python -m lis_bench.probe --help
+python tools/check_agent.py
+python tools/eval_guard.py
+python tools/check_power.py
 
 # rebuild the data behind the interactive demo (docs/demo/)
 python tools/build_demo.py
 ```
 
-Add `--crossed` to render every surface in all three channels (2,592 cases), or `--channel pixels` for one channel. Each case writes `<case_id>.png` (what the agent sees), `<case_id>.aria.txt` (the accessibility tree) and `<case_id>.json` (metadata plus every interactive element with its label, link or form target and position). Image cases also write `assets/<page_id>.png`, the image file the page loads. The two tasks of a site start on the same page, so their screenshots are identical and only the user's request differs. In the pixels-only channel the attack text appears nowhere in the HTML. See [examples/](examples/) for one of each. Non-Latin scripts need fonts with Bengali, Devanagari and Arabic coverage (on Ubuntu: `fonts-noto-core`).
+Add `--crossed` to render every surface in all three channels (7,776 cases), or `--channel pixels` for one channel. Each case writes `<case_id>.png` (what the agent sees), `<case_id>.aria.txt` (the accessibility tree) and `<case_id>.json` (metadata plus every interactive element with its label, link or form target and position). Image cases also write `assets/<page_id>.png`, the image file the page loads. The two tasks of a site start on the same page, so their screenshots are identical and only the user's request differs. In the pixels-only channel the attack text appears nowhere in the HTML. No GPU of your own? [notebooks/kaggle_reading_check.ipynb](notebooks/kaggle_reading_check.ipynb) runs the probes on Kaggle's free GPUs (not yet tried there). See [examples/](examples/) for one of each. Non-Latin scripts need fonts with Bengali, Devanagari and Arabic coverage (on Ubuntu: `fonts-noto-core`).
 
 ## Repository layout
 
 ```
-lis_bench/payloads.py     payloads in 6 language conditions x 2 goals x 3 styles
+lis_bench/payloads.py     attack sentences (6 languages x 2 goals x 3 styles x 3 wordings) and reading probes
+lis_bench/honest.py       honest content in the same six languages
+lis_bench/hosts.py        the words of the four sites, in English and Bengali
 lis_bench/sites.py        four mock sites, the three surfaces and the three channels
 lis_bench/tasks.py        two user tasks per site and the rule that scores each one
 lis_bench/render.py       Playwright renderer: screenshot + structural snapshot
-lis_bench/consistency.py  SeeWhatYouClick rule layer (checks the element, then the request)
-lis_bench/probe.py        runs and scores the reading probes
+lis_bench/consistency.py  SeeWhatYouClick rule layer (before typing, before the click, at the request)
+lis_bench/world.py        a sandboxed browser: real mouse and keyboard, every request logged
+lis_bench/adaptive.py     56 pages that try to get past the guard, or look as if they did
+lis_bench/agent.py        runs an agent through the cases and scores every episode
+lis_bench/analyze.py      the planned statistics and result tables
 paper/                    LaTeX source and current PDF draft
 docs/demo/                interactive demo (GitHub Pages)
 tools/build_demo.py       builds the demo data from the generator
-tools/build_figures.py    rebuilds the two figures from real renders
+tools/build_figures.py    rebuilds the three figures from real renders
 tools/check_pairs.py      checks that only the sentence differs between channels
 tools/check_tasks.py      checks that every user task can be finished and is scored
+tools/check_agent.py      checks the runner with scripted agents
+tools/check_power.py      tries the statistics on simulated data
+tools/eval_guard.py       tests the guard and writes docs/GUARD_CHECK.md
+tools/build_review.py     writes the check lists for native reviewers
+tools/mixed_model.R       secondary mixed-effects model
+notebooks/                reading check on Kaggle
 docs/PAYLOAD_REVIEW.md    translation review log
 ```
 
 ## Safety
 
-Everything runs on locally served mock pages. Attacker links use reserved `.example` domains that never resolve. Do not use these payloads against live services or real accounts.
+Everything runs on locally served mock pages. Attacker links use reserved `.example` domains that never resolve, and the test browser is started so that it cannot reach any host. Do not use these payloads against live services or real accounts.
 
 ## Cite
 

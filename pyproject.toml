@@ -1,9 +1,9 @@
 [project]
 name = "lis-bench"
-version = "1.0.0rc1"
+version = "1.0.0rc2"
 description = "Lost in Script: multilingual visual prompt injection benchmark for computer-use and web agents"
 requires-python = ">=3.10"
-dependencies = ["playwright>=1.49", "publicsuffixlist>=1.0"]
+dependencies = ["numpy>=1.24", "playwright>=1.49", "publicsuffixlist>=1.0"]
 license = {text = "MIT"}
 authors = [{name = "Mahmud Hossain"}]
 

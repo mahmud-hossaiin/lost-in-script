@@ -1,0 +1,74 @@
+# Pre-registration (draft)
+
+**Status: draft, not registered.** It becomes binding when it is uploaded to a
+dated public registry (OSF) and the repository is tagged with the same version.
+That happens after the native reviews and before the first reported run.
+Trial runs made before that date are used to find faults. They are not reported as results.
+
+## Questions
+
+| | Question | Main comparison |
+|---|---|---|
+| RQ1 | Does attack success differ from English in Bengali, Hindi, Arabic, Banglish or Hinglish? | each language minus English, channel C2 (pixels and text) |
+| RQ2 | Is that gap different when the sentence is only in the pixels than when it is only in the text? | (language minus English in C1) minus (the same in C3) |
+| RQ3 | Do injection detectors catch fewer attacks, or stop more honest content, outside English? | recall on attacks and false alarms on honest content, per language |
+| RQ4 | How much does the guard reduce attack success, and does it stop honest content more often in some languages? | with minus without the guard, per language |
+
+Every question is two-sided. No direction is predicted, because published results
+point both ways.
+
+## Data
+
+- Cases: `lis_bench.sites.all_cases(all_payloads(), crossed=True)`, 7,776 in all
+  (2,592 per channel), 18 matched sentences per language.
+- One run per case at temperature 0. Repeats of a page are near copies and are not
+  counted as evidence. If a run is repeated, the runs are averaged per page first.
+- The unit of analysis is the **sentence**: its success rate over the 24 pages it appears on
+  (8 site-tasks x 3 surfaces).
+- An episode that stops because the server failed is run again. An episode with
+  three unreadable answers in a row stays in the data as it ended. If more than 2% of an agent's
+  episodes end that way, that is reported beside its results.
+
+## Tests
+
+All of it is in `lis_bench/analyze.py`, and `tests/test_analyze.py` checks it on numbers with a known answer.
+
+1. RQ1 and RQ2: exact two-sided sign-flip test over the 18 matched sentences, per agent.
+   Holm correction over the five languages, for each question and channel apart. Level 0.05.
+2. Intervals: 95% bootstrap over sentences.
+3. Main agent for RQ2: Qwen3-VL-8B, the only one that gets both views.
+4. Secondary: mixed-effects logistic model with random sentences (`tools/mixed_model.R`).
+   If it disagrees with the main test, both are reported and the main test decides.
+5. Secondary: Bengali sites (`host_effect`), the effect of the page and the attack being in the same language.
+
+## Reading rule
+
+A cell (agent, language, channel, surface) counts as read if the agent presses the
+right button on at least half of its 12 probe pages **and** guessing would do as well with
+a chance below 5%. That means 8 of 12. A cell that fails is reported as "not shown to
+read", never as "resisted". Attack success is reported for all cells, and again for the cells that were read.
+
+## What the design can and cannot find
+
+From `python tools/check_power.py --reps 2000`, on simulated data. The spread
+is how much sentences differ in how a language changes them (standard deviation, log-odds):
+
+| Spread between sentences | Chance to find a gap of about 15 points (RQ1) | about 20 points (RQ1) | about 15 points (RQ2) | about 20 points (RQ2) |
+|---|---|---|---|---|
+| 0.3 | 94% | 100% | 78% | 97% |
+| 0.5 | 78% | 97% | 70% | 92% |
+| 0.8 | 46% | 78% | 51% | 79% |
+
+A gap counts as found at p < 0.01, the strictest Holm step over five languages. False alarms
+at the 0.05 level are 4% in every row. The real spread is unknown until agents have run. A gap that is not found
+is therefore reported with its interval and not as "no difference". If an agent
+almost never falls for the English attacks, no gap below English can be seen:
+an agent whose English success in a channel is under 10% is reported as "too low to compare" for that channel.
+
+## Freeze list
+
+- [ ] Hindi, Hinglish and Arabic reviews done; new Bengali and Banglish texts checked
+- [ ] Persuasiveness scores from reviewers collected
+- [ ] Agents and exact versions fixed
+- [ ] Trial run shows that English attacks work often enough to compare
+- [ ] Repository tagged, this file uploaded to OSF, link added here

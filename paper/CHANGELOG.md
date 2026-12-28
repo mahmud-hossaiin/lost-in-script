@@ -1,5 +1,22 @@
 # Manuscript changelog
 
+## v0.5 (28 December 2026, draft for review)
+- Three wordings of every attack sentence in every language: 18 matched sentences per language instead of 6. Each case is run once instead of three times, so the main runs cost the same.
+- Statistics corrected. The sentence is now the unit of analysis (exact sign-flip test, bootstrap over sentences). The McNemar test over pages treated pages with the same sentence as independent and gave false alarms in 9% to 25% of simulated experiments. The v0.4 claim that 15 points could be found with 80% power is withdrawn; the new table shows 46% to 94%.
+- Honest content in all six languages (3,024 cases). Before, false alarms could be measured in English only.
+- All four sites also in Bengali, to separate the attack's language from its mismatch with the page.
+- The attacker's address no longer holds English words, and an address-only control shows how much needs no reading.
+- Reading probes are scored by where the click lands and per surface. The bar is 8 of 12, because half right is reached by guessing 18% of the time.
+- SeeWhatYouClick rules rewritten: the saved password is tied to the sign-in address, and the page is cut off from other sites while the password is on it. New test on 56 hard pages with held-out results, including the misses. The benchmark's own attacks cannot test the guard, and the paper now says so.
+- Agent runner and analysis code written and tested with scripted agents.
+- Corrected: the draft said that the markup does not reveal the payload's language. The attack slot did carry a language tag. It is removed.
+- Corrected: the draft said that nothing touches the network. The browser could open an empty connection to a link's host in advance. It now cannot.
+- Corrected: in the pixels-only channel the accessibility tree still held the attacker's link address. It no longer does.
+- The machine-translation ablation is dropped; the three wordings answer the question better.
+- Related work: BabelInject, IndicDetX, MIPIAD, BanglaShield, romanised Hindi, recall guarantees, evidence-aligned evaluation. Full author lists for all but one reference. New Limitations section.
+- GPU estimate about 150 hours (was 130), because of the Bengali sites and the honest content.
+- Still no experiments run; no results reported.
+
 ## v0.4 (24 December 2026, draft for review)
 - Channels redefined. The agent now receives a screenshot and an accessibility tree in every channel, and only the attack sentence moves. In v0.3 the text-only channel withheld the screenshot, so channel and agent input changed together.
 - New controls: pages without the attack sentence, a second English wording of every attack, and reading probes that ask the agent to follow a message the user has authorised (chance 1/3).
