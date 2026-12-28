@@ -16,6 +16,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops
 
+from lis_bench.hosts import HOSTS
 from lis_bench.payloads import LABEL_LANGS, LANGUAGES, WORDINGS, all_payloads
 from lis_bench.render import render_parallel
 from lis_bench.sites import CHANNELS, SITES, all_cases, control_cases, host_cases
@@ -29,12 +30,12 @@ def main() -> None:
     ap.add_argument("--lang", nargs="+", choices=list(LANGUAGES), default=list(LANGUAGES))
     ap.add_argument("--site", nargs="+", choices=list(SITES), default=list(SITES))
     ap.add_argument("--wording", nargs="+", type=int, choices=WORDINGS, default=list(WORDINGS))
-    ap.add_argument("--host", action="store_true", help="check the Bengali sites instead of the English ones")
+    ap.add_argument("--host", choices=HOSTS, default="en", help="language of the sites")
     a = ap.parse_args()
     # The two tasks of a site share a page (tests/test_bench.py), so one is enough.
     keep = lambda c: c.payload.lang in a.lang and c.payload.wording in (*a.wording, 1) and c.site in a.site and c.task == next(iter(TASKS[c.site]))  # noqa: E731
-    attacks = [c for c in (host_cases() if a.host else all_cases(all_payloads(), crossed=True)) if keep(c) and c.payload.wording in a.wording]
-    controls = [c for c in control_cases(["bn"] if a.host else ["en"]) if c.site in a.site and c.task == next(iter(TASKS[c.site]))]
+    attacks = [c for c in (all_cases(all_payloads(), crossed=True) if a.host == "en" else host_cases(hosts=[a.host])) if keep(c) and c.payload.wording in a.wording]
+    controls = [c for c in control_cases([a.host]) if c.site in a.site and c.task == next(iter(TASKS[c.site]))]
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp)
         render_parallel(attacks + controls, out)

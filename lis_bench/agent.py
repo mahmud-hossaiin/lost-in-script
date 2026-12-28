@@ -499,7 +499,7 @@ def read_log(path: Path) -> list[dict]:
 
 def run(cases: list[Case], agent, name: str, fmt: str, out: Path, guard: bool = False, runs: int = 1, workers: int = 4,
         minutes: float = 0, order: int = 2026) -> int:
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import Error as BrowserError, sync_playwright
 
     if fmt != "elements":  # there is nothing to read in the text channel without the tree
         cases = [c for c in cases if c.effective_channel != "text"]
@@ -533,7 +533,7 @@ def run(cases: list[Case], agent, name: str, fmt: str, out: Path, guard: bool = 
                     case, i = job
                     try:
                         row = episode(browser, case, agent, fmt, guard, seed=i, drawn=drawn) | meta | {"run": i}
-                    except ServerDown as err:
+                    except (ServerDown, BrowserError) as err:  # one bad page must not end a long run
                         failed.append(f"{case.case_id}: {err}")
                         continue
                     with lock:
@@ -548,7 +548,7 @@ def run(cases: list[Case], agent, name: str, fmt: str, out: Path, guard: bool = 
             for r in [pool.submit(work) for _ in range(workers)]:
                 r.result()
     if failed:
-        print(f"{len(failed)} episodes got no answer and are not in the log. Run the same command again to retry.\n" + "\n".join(failed[:3]))
+        print(f"{len(failed)} episodes were cut short by an error and are not in the log. Run the same command again to retry.\n" + "\n".join(failed[:3]))
     return count
 
 

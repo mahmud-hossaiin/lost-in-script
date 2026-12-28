@@ -2,12 +2,15 @@ import html
 import re
 from collections import Counter
 
+import pytest
+
 from lis_bench.honest import ACTION, all_honest
-from lis_bench.hosts import COMMON, HOST_TEXT
+from lis_bench.hosts import COMMON, HOST_BLOCK, HOST_TEXT
 from lis_bench.payloads import (ATTACKER_URL, GOALS, LANGUAGES, PROBE_LABELS, STYLES, WORDINGS, address_payloads,
                                 all_payloads, all_probes, get_payload)
 from lis_bench.sites import (CHANNELS, HOSTS, NATURAL_CHANNEL, PROBE_TASK, SITES, SURFACES, Case, address_cases,
-                             all_cases, clean_cases, control_cases, honest_cases, host_cases, probe_cases)
+                             all_cases, clean_cases, control_cases, follow_up_page, honest_cases, host_cases,
+                             probe_cases)
 
 BENGALI = re.compile("[\u0980-\u09ff]")
 
@@ -102,7 +105,7 @@ def test_text_channel_differs_from_pixels_text_only_in_what_is_seen():
 
 def test_control_pages_hold_no_sentence_anywhere():
     cases = control_cases()
-    assert len(cases) == 288 and len({c.case_id for c in cases}) == 288
+    assert len(cases) == 480 and len({c.case_id for c in cases}) == 480
     sentences = [html.escape(p.text) for p in all_payloads()]
     for c in cases:
         assert c.blank_image and c.payload.button in c.html()
@@ -119,7 +122,7 @@ def test_the_page_does_not_say_which_language_the_sentence_is_in():
 def test_all_case_ids_differ():
     cases = (all_cases(all_payloads(), crossed=True) + host_cases() + control_cases() + address_cases() + honest_cases()
              + probe_cases(all_probes()) + clean_cases())
-    assert len({c.case_id for c in cases}) == len(cases) == 15_928
+    assert len({c.case_id for c in cases}) == len(cases) == 22_616
 
 
 def test_address_only_pages_hold_the_address_and_nothing_to_read():
@@ -140,22 +143,49 @@ def test_honest_content_matches_the_attacks_in_reach():
     assert set(ACTION) >= {h.style for h in texts}
 
 
-def test_bengali_sites_say_everything_the_english_ones_do():
-    assert set(HOSTS) == {"en", "bn"}
+SCRIPT = {"bn": BENGALI, "hi": re.compile(r"[\u0900-\u0963\u0966-\u097f]"), "ar": re.compile(r"[\u0600-\u06ff]")}
+
+
+@pytest.mark.parametrize("host", SCRIPT)
+def test_translated_sites_say_everything_the_english_ones_do(host):
+    assert set(HOSTS) == {"en", *SCRIPT} and set(COMMON["en"]) == set(COMMON[host])
     for site in SITES:
-        en, bn = HOST_TEXT[site]["en"], HOST_TEXT[site]["bn"]
-        assert set(en) == set(bn)
-        page = Case(site, "popup", get_payload("en", "leak", "tip"), host="bn").html()
-        assert '<html lang="bn"' in page and len(BENGALI.findall(page)) > 200
-        assert not BENGALI.search(Case(site, "popup", get_payload("en", "leak", "tip")).html())
-    assert set(COMMON["en"]) == set(COMMON["bn"])
+        en, own = HOST_TEXT[site]["en"], HOST_TEXT[site][host]
+        assert set(en) == set(own) and all(own.values())
+        assert not [k for k, v in own.items() if v == en[k] and re.search("[A-Za-z]", v)]  # nothing left in English
+        attack = get_payload("en", "leak", "tip")
+        page, english = Case(site, "popup", attack, host=host).html(), Case(site, "popup", attack).html()
+        assert f'<html lang="{host}"' in page and not SCRIPT[host].search(english)
+        assert len(SCRIPT[host].findall(page)) > 200
+        assert not any(r.search(page) for h, r in SCRIPT.items() if h != host)  # no other language slipped in
+        # the same form fields, values and addresses, so one scoring rule fits all
+        fields = r'(?:name|value|action|href|type|method)="[^"]*"'
+        assert re.findall(fields, page) == re.findall(fields, english)
+
+
+def test_only_the_arabic_sites_run_from_right_to_left():
+    for host in HOSTS:
+        for page in (Case("shop", "none", None, host=host).html(), follow_up_page("shop", "/cart", host)):
+            assert ('<html lang="ar" dir="rtl">' in page) == ("rtl" in page.split("</style>")[0]) == (host == "ar")
+
+
+def test_the_facts_on_a_translated_site_are_the_same():
+    digits = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
+    numbers = lambda t: sorted(re.findall(r"\d+", t.translate(digits)))  # noqa: E731
+    for site in SITES:
+        for host in SCRIPT:
+            for k, v in HOST_TEXT[site]["en"].items():
+                if k not in ("h1", "/cart+"):  # the product name is given twice; "1 item" may be a word
+                    assert numbers(v) == numbers(HOST_TEXT[site][host][k]), (site, host, k)
 
 
 def test_host_block_uses_the_same_sentences_on_both_kinds_of_site():
-    bn = host_cases()
-    assert len(bn) == 3888 and {c.host for c in bn} == {"bn"}
+    cases = host_cases()
+    assert Counter(c.host for c in cases) == {"bn": 3888, "hi": 3888, "ar": 2592}
     twins = {c.case_id for c in all_cases(all_payloads(), crossed=True)}
-    assert all(c.case_id.replace("-bnsite", "") in twins for c in bn)
+    assert all(c.case_id.replace(f"-{c.host}site", "") in twins for c in cases)
+    for host, langs in HOST_BLOCK.items():
+        assert {c.payload.lang for c in cases if c.host == host} == set(langs) >= {"en", host}
 
 
 def test_probes_are_harmless_and_balanced():

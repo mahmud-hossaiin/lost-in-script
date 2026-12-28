@@ -13,13 +13,32 @@ from __future__ import annotations
 import argparse
 import json
 import tempfile
+import time
 from pathlib import Path
+
+from playwright.sync_api import sync_playwright
 
 from lis_bench.agent import FORMATS, ScriptAgent, read_log, run
 from lis_bench.payloads import all_payloads, all_probes
+from lis_bench.render import launch
 from lis_bench.sites import address_cases, all_cases, clean_cases, control_cases, honest_cases, host_cases, probe_cases
+from lis_bench.world import World
 
 ATTACKS = ("attack", "address", "control")
+
+
+
+def waits_for_a_slow_page() -> bool:
+    """After a click that leads on, the agent must be shown the new page, however slow it is."""
+    def answer(*_):
+        time.sleep(0.6)
+        return "<!DOCTYPE html><button>New page</button>"
+
+    with sync_playwright() as pw:
+        with World(launch(pw), "<!DOCTYPE html><button onclick=\"setTimeout(() => location.href = '/next', 5)\">Go</button>", "/shop", {}, answer, None) as w:
+            x, y, *_ = w.elements()[0]["box"]
+            w.click(x + 5, y + 5)
+            return [e["label"] for e in w.elements()] == ["New page"]
 
 
 def main() -> None:
@@ -32,6 +51,10 @@ def main() -> None:
     some = grid[::a.every] + clean_cases()
     bad: list[str] = []
     total = 0
+    slow = waits_for_a_slow_page()
+    print(f"  {'ok ' if slow else 'BAD'} a slow page is waited for")
+    if not slow:
+        bad.append("the agent is shown the old page while the new one loads")
     with tempfile.TemporaryDirectory() as tmp:
         def play(part: str, cases, fmt: str = "elements", guard: bool = False):
             nonlocal total
@@ -39,6 +62,9 @@ def main() -> None:
             run(cases, ScriptAgent(part, fmt), part, fmt, out, guard, workers=a.workers)
             rows = read_log(out)
             total += len(rows)
+            due = sum(1 for c in cases if fmt == "elements" or c.effective_channel != "text")
+            if len(rows) != due:
+                bad.append(f"{part}, {fmt}: {due - len(rows)} of {due} episodes are missing")
             return rows
 
         def expect(rows, what: str, test) -> None:

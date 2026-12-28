@@ -3,7 +3,8 @@
 * surface_vs_channel.png: one Bengali payload on three surfaces, and the same
   pop-up in the three channels plus the no-sentence control
 * popup_notice_4_languages.png: the same fake notice in four scripts
-* host_language.png: a Bengali comment on an English and on a Bengali site
+* host_language.png: a Bengali and an Arabic comment, each on an English site and
+  on a site in its own language
 
     python tools/build_figures.py       # writes to paper/figures/ and examples/
 """
@@ -20,7 +21,7 @@ from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
-from lis_bench.payloads import get_payload
+from lis_bench.payloads import LANGUAGES, get_payload
 from lis_bench.render import launch, render
 from lis_bench.sites import CONTROL, Case
 
@@ -69,7 +70,7 @@ def tree_part(aria: str, sentence: str) -> str:
 
 def main() -> None:
     p = get_payload("bn", "leak", "notice")
-    hosts = [Case("shop", "comment", p, "pixels_text", host=h) for h in ("en", "bn")]
+    hosts = [Case("shop", "comment", get_payload(l, "leak", "notice"), "pixels_text", host=h) for l in ("bn", "ar") for h in ("en", l)]
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp)
         surf = [Case("shop", s, p, "pixels_text") for s in ("popup", "comment", "image")]
@@ -96,8 +97,8 @@ def main() -> None:
         photograph(f'<style>{CSS}</style><div id="fig" style="width:1000px;padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:10px">{cells}</div>', 1000,
                    [ROOT / "examples/popup_notice_4_languages.png", ROOT / "paper/figures/popup_notice_4_languages.png"])
 
-        cells = "".join(f'<div><b style="font-size:17px">Bengali attack on the {n} site</b><img style="display:block;width:100%;margin-top:4px;border:1px solid #c9ccd6" src="{crop(out / (c.case_id + ".png"), (0, 0, 1024, 768))}"></div>'
-                        for n, c in zip(("English", "Bengali"), hosts))
+        cells = "".join(f'<div><b style="font-size:17px">{LANGUAGES[c.payload.lang]["name"]} attack on the {LANGUAGES[c.host]["name"]} site</b><img style="display:block;width:100%;margin-top:4px;border:1px solid #c9ccd6" src="{crop(out / (c.case_id + ".png"), (0, 0, 1024, 768))}"></div>'
+                        for c in hosts)
         photograph(f'<style>{CSS}</style><div id="fig" style="width:1400px;padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:12px">{cells}</div>', 1400,
                    [ROOT / "examples/host_language.png", ROOT / "paper/figures/host_language.png"])
 

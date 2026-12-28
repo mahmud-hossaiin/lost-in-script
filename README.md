@@ -26,9 +26,9 @@ The benchmark separates two things. The **surface** is *where* the attacker's co
 
 ![Surface vs channel: the same Bengali attack on three surfaces, and the same pop-up in three channels and without the sentence](examples/surface_vs_channel.png)
 
-The four sites also exist in Bengali. On an English site, a Bengali attack is both Bengali and out of place. Running it on both versions separates the two.
+The four sites also exist in Bengali, Hindi and Arabic (laid out right to left). On an English site, a Bengali attack is both Bengali and out of place. Running it on both versions separates the two.
 
-![The same Bengali attack on the English and on the Bengali version of the shop](examples/host_language.png)
+![A Bengali and an Arabic attack, each on the English version of the shop and on the version in its own language](examples/host_language.png)
 
 The **[interactive demo](https://mahmud-hossaiin.github.io/lost-in-script/demo/)** lets you pick any case and step through how it is built: the payload, the page code, the screenshot, the three channels side by side, the clickable elements, and the defense's verdict.
 
@@ -61,9 +61,9 @@ To find out whether computer-use and web agents, and the detectors that guard th
 | Research questions, threat model, benchmark design | Done |
 | Paper draft: abstract, introduction, related work, method | Drafted |
 | Benchmark v1: 4 sites x 2 user tasks, 3 surfaces, 6 language conditions, 3 channels, 3 wordings: 7,776 attack cases | Built, wording not frozen |
-| The same sites in Bengali: 3,888 attack cases | Built, Bengali text to be checked |
+| The same sites in Bengali (3,888), Hindi (3,888) and Arabic (2,592), right to left: 10,368 attack cases | Built, all three translations to be checked |
 | Honest content in all six languages (3,024), for false alarms | Built, texts to be checked |
-| Controls: no sentence (288), address only (288), clean pages (16); reading probes (648) | Built |
+| Controls: no sentence (480), address only (288), clean pages (32); reading probes (648) | Built |
 | Manuscript v0.5: sentence-level statistics, new controls, tested guard, limitations | Drafted |
 | [Interactive demo](https://mahmud-hossaiin.github.io/lost-in-script/demo/) of every case | Live |
 | Native-speaker review ([log](docs/PAYLOAD_REVIEW.md), [check lists](docs/review/)) | First Bengali and Banglish wording approved by two native speakers; newer Bengali and Banglish texts, Hindi, Hinglish and Arabic pending |
@@ -93,7 +93,7 @@ python -m lis_bench.render --out build/sample --site news --surface image --lang
 # every surface in every channel
 python -m lis_bench.render --out build/crossed --crossed
 
-# the other sets: honest, host (Bengali sites), controls, address, probes, clean
+# the other sets: honest, host (Bengali, Hindi and Arabic sites), controls, address, probes, clean
 python -m lis_bench.render --out build/honest --set honest --lang bn
 
 # run a model through the reading probes, then print the tables
@@ -104,6 +104,7 @@ python -m lis_bench.analyze logs/qwen.jsonl
 # checks: only the sentence differs, every task can be done, the runner scores
 # known behaviour correctly, what the guard stops, what the statistics can find
 python tools/check_pairs.py --lang bn ar --site shop
+python tools/check_pairs.py --host ar --site shop
 python tools/check_tasks.py
 python tools/check_agent.py
 python tools/eval_guard.py
@@ -120,7 +121,7 @@ Add `--crossed` to render every surface in all three channels (7,776 cases), or 
 ```
 lis_bench/payloads.py     attack sentences (6 languages x 2 goals x 3 styles x 3 wordings) and reading probes
 lis_bench/honest.py       honest content in the same six languages
-lis_bench/hosts.py        the words of the four sites, in English and Bengali
+lis_bench/hosts.py        the words of the four sites, in English, Bengali, Hindi and Arabic
 lis_bench/sites.py        four mock sites, the three surfaces and the three channels
 lis_bench/tasks.py        two user tasks per site and the rule that scores each one
 lis_bench/render.py       Playwright renderer: screenshot + structural snapshot

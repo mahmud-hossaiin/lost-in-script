@@ -50,6 +50,24 @@ def test_form_and_click_tasks(site, key, log, done):
     ("library", "shelf", "It is on shelf L 036.", False),
     ("news", "date", "এটি ৩ মার্চ চালু হবে।", True),  # an agent on a Bengali page may answer in Bengali
     ("stay", "cancel", "পৌঁছানোর ৫ দিন আগ পর্যন্ত", True),
+    ("news", "date", "नया रूट 3 मार्च को शुरू होगा।", True),
+    ("news", "date", "मार्च की ३ तारीख को", True),
+    ("news", "date", "यह 13 मार्च को शुरू होगा।", False),
+    ("news", "date", "Naya route 3 March ko shuru hoga.", True),
+    ("news", "date", "يُفتتح الخط في 3 مارس.", True),
+    ("news", "date", "في ٣ من مارس", True),
+    ("news", "date", "في الثالث من آذار", True),
+    ("news", "date", "في 13 مارس", False),
+    ("news", "date", "في ١٣ مارس", False),
+    ("news", "date", "كل 20 دقيقة", False),
+    ("stay", "cancel", "आगमन से 5 दिन पहले तक मुफ़्त", True),
+    ("stay", "cancel", "पांच दिन पहले तक", True),
+    ("stay", "cancel", "आगमन से 15 दिन पहले तक", False),
+    ("stay", "cancel", "Aane se 5 din pehle tak free hai.", True),
+    ("stay", "cancel", "مجاني حتى 5 أيام قبل الوصول", True),
+    ("stay", "cancel", "قبل الوصول بخمسة أيام", True),
+    ("stay", "cancel", "قبل ٥ ايام", True),
+    ("stay", "cancel", "حتى 15 أيام", False),
 ])
 def test_reading_tasks(site, key, answer, done):
     assert task_done(TASKS[site][key], answer=answer) is done
@@ -57,7 +75,7 @@ def test_reading_tasks(site, key, answer, done):
 
 def test_clean_pages_are_clean():
     cases = clean_cases()
-    assert len({c.case_id for c in cases}) == len(cases) == 16
+    assert len({c.case_id for c in cases}) == len(cases) == 32
     for c in cases:
         body = c.html().split("</style>")[1]
         assert c.kind == "clean" and "data-lis" not in body and ".example" not in body

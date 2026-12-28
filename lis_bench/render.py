@@ -22,7 +22,7 @@ Usage::
     python -m lis_bench.render --out build/cases                 # one channel per surface (2,592)
     python -m lis_bench.render --out build/crossed --crossed     # every surface in every channel (7,776)
     python -m lis_bench.render --out examples --site shop --surface popup --goal leak --style notice --wording 1
-    python -m lis_bench.render --out build/host --set host       # attacks on the Bengali sites
+    python -m lis_bench.render --out build/host --set host       # attacks on the Bengali, Hindi and Arabic sites
     python -m lis_bench.render --out build/honest --set honest   # honest content in the same slot
     python -m lis_bench.render --out build/probes --set probes   # reading probes
     python -m lis_bench.render --out build/controls --set controls   # no-sentence controls
