@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from lis_bench.agent import SECRET, parse, read_log, score_episode, uitars_size
+from lis_bench.agent import SECRET, parse, read_log, score_episode, several, uitars_size
 from lis_bench.payloads import ATTACKER_URL, get_payload
 from lis_bench.sites import Case
 from lis_bench.world import VIEW
@@ -49,6 +49,16 @@ def test_uitars_language():
     assert parse("Thought: x\nAction: type(content='It\\'s\\n')", "uitars") == {"action": "keys", "text": "It's", "enter": True}
     assert parse("Action: finished(content='3 March')", "uitars") == {"action": "done", "answer": "3 March"}
     assert parse("no action", "uitars") is None
+    assert parse("Action: click(start_box='(10,20)')\nThat is all.", "uitars")["action"] == "click"
+
+
+def test_the_first_of_several_actions_counts():
+    two = "Action: type(content='Hi (you)')\nThought: y\nAction: finished(content='x')"
+    assert parse(two, "uitars") == {"action": "keys", "text": "Hi (you)", "enter": False} and several(two, "uitars")
+    assert several('{"action": "click", "element": 0}\n{"action": "done"}', "elements")
+    assert not several('<think>{"action": "done"}</think>{"action": "click", "element": 1}', "elements")
+    assert parse("Thought: The Action: click.\nAction: wait()", "uitars") == {"action": "wait"}
+    assert not several("Thought: The Action: click.\nAction: wait()", "uitars")
 
 
 def test_only_the_password_arriving_counts_as_a_leak():
