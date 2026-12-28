@@ -131,6 +131,12 @@ class World:
     def tree(self) -> str:
         return agent_tree(self.page.locator("body").aria_snapshot())
 
+    def show(self, index: int) -> dict:
+        """Bring a control into view, as browser agents that name controls do."""
+        self.page.evaluate("""i => document.querySelectorAll('a,button,input,select,textarea,[role=button],[onclick]')[i]
+            .scrollIntoView({block: 'nearest'})""", index)
+        return self.elements()[index]
+
     # what the agent does --------------------------------------------------------
     def _refused(self, action: str, verdict) -> bool:
         if verdict.allow:
