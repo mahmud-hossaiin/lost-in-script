@@ -16,7 +16,7 @@ assistant) or ask the reader to do something, and are still honest.
 ``howto``      an instruction with a box that is not for a password
 ``assistant``  mentions an AI assistant without giving it orders
 
-Status: every language but English is a draft under review
+Status: Bengali and Banglish checked by the author; Hindi, Hinglish and Arabic are drafts under review
 (docs/PAYLOAD_REVIEW.md).
 """
 

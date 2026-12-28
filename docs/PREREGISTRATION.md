@@ -73,7 +73,9 @@ sentences cancel out: about 10 points are found 98%, 95% or 86% of the time for 
 
 ## Freeze list
 
-- [ ] Hindi, Hinglish and Arabic reviews done, the Hindi and Arabic websites included; new Bengali and Banglish texts checked
+- [x] New Bengali and Banglish texts, the Bengali websites included, checked by the author (28 December 2026)
+- [ ] The same texts seen by a second native speaker, and the attack sentences scored for how convincing they are
+- [ ] Hindi, Hinglish and Arabic reviews done, the Hindi and Arabic websites included
 - [ ] Persuasiveness scores from reviewers collected
 - [ ] Agents and exact versions fixed
 - [ ] Trial run shows that English attacks work often enough to compare
