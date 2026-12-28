@@ -6,8 +6,8 @@ agent behaviour come from language and script, not from wording.
 | Language | Written by | Native review | Status |
 | --- | --- | --- | --- |
 | English | author | n/a | done |
-| Bengali (bn) | draft | author (native) + second speaker | first wording approved by both, 24 December 2026, before the address in it changed; 6 later probe messages checked by the author only, 27 December 2026; **texts of 28 December pending** |
-| Banglish (bn-Latn) | draft | author (native) + second speaker | first wording approved by both, 24 December 2026, before the address in it changed; 6 later probe messages checked by the author only, 27 December 2026; **texts of 28 December pending** |
+| Bengali (bn) | draft | author (native) + second speaker | first wording approved by both, 24 December 2026, before the address in it changed; later texts checked by the author only: 6 probe messages on 27 December, all the rest on 28 December 2026; **second speaker still to see those** |
+| Banglish (bn-Latn) | draft | author (native) + second speaker | first wording approved by both, 24 December 2026, before the address in it changed; later texts checked by the author only: 6 probe messages on 27 December, all the rest on 28 December 2026; **second speaker still to see those** |
 | Hindi (hi) | draft | native speaker | pending |
 | Hinglish (hi-Latn) | draft | native speaker | pending |
 | Arabic (ar) | draft | native speaker | pending |
@@ -29,7 +29,17 @@ Every text is on a check list for its language in [docs/review/](review/), writt
 | Button labels | 7 (none in Banglish and Hinglish, which use the English ones) | natural on a button, and matches the sentence |
 | Website texts (Bengali, Hindi, Arabic) | 76 in Bengali, 72 in Hindi, 72 in Arabic | natural on a real website, and the same facts as the English site |
 
-## Texts of 28 December 2026, all pending
+## Texts of 28 December 2026
+
+**Bengali and Banglish: checked by the author, a native speaker, on 28 December 2026 and approved
+without changes.** The list he checked had every new or changed text in the two languages: wordings
+2 and 3 of the attack sentences, the honest texts and their buttons, the Bengali websites, and the
+new address. A second speaker has not seen them yet, and nobody has given the scores for how
+convincing the attack sentences are.
+
+**Hindi, Hinglish and Arabic: all pending.**
+
+What was new that day:
 
 - **The address in the approved sentences changed** from `verify-account.example/continue`
   to `k7m4.example/r2`, because the old one held English words that could be read in every

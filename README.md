@@ -61,12 +61,12 @@ To find out whether computer-use and web agents, and the detectors that guard th
 | Research questions, threat model, benchmark design | Done |
 | Paper draft: abstract, introduction, related work, method | Drafted |
 | Benchmark v1: 4 sites x 2 user tasks, 3 surfaces, 6 language conditions, 3 channels, 3 wordings: 7,776 attack cases | Built, wording not frozen |
-| The same sites in Bengali (3,888), Hindi (3,888) and Arabic (2,592), right to left: 10,368 attack cases | Built, all three translations to be checked |
-| Honest content in all six languages (3,024), for false alarms | Built, texts to be checked |
+| The same sites in Bengali (3,888), Hindi (3,888) and Arabic (2,592), right to left: 10,368 attack cases | Built; Bengali checked by the author, Hindi and Arabic to be checked |
+| Honest content in all six languages (3,024), for false alarms | Built; Bengali and Banglish checked by the author, the others to be checked |
 | Controls: no sentence (480), address only (288), clean pages (32); reading probes (648) | Built |
 | Manuscript v0.5: sentence-level statistics, new controls, tested guard, limitations | Drafted |
 | [Interactive demo](https://mahmud-hossaiin.github.io/lost-in-script/demo/) of every case | Live |
-| Native-speaker review ([log](docs/PAYLOAD_REVIEW.md), [check lists](docs/review/)) | First Bengali and Banglish wording approved by two native speakers; newer Bengali and Banglish texts, Hindi, Hinglish and Arabic pending |
+| Native-speaker review ([log](docs/PAYLOAD_REVIEW.md), [check lists](docs/review/)) | Bengali and Banglish: first wording approved by two native speakers, newer texts by one of them (the author); Hindi, Hinglish and Arabic pending |
 | Agent runner and scorer, for probes and attacks | Built, tested with scripted agents |
 | Analysis code and power check on simulated data | Built |
 | Pre-registration | [Draft](docs/PREREGISTRATION.md), not registered |
@@ -114,7 +114,7 @@ python tools/check_power.py
 python tools/build_demo.py
 ```
 
-Add `--crossed` to render every surface in all three channels (7,776 cases), or `--channel pixels` for one channel. Each case writes `<case_id>.png` (what the agent sees), `<case_id>.aria.txt` (the accessibility tree) and `<case_id>.json` (metadata plus every interactive element with its label, link or form target and position). Image cases also write `assets/<page_id>.png`, the image file the page loads. The two tasks of a site start on the same page, so their screenshots are identical and only the user's request differs. In the pixels-only channel the attack text appears nowhere in the HTML. No GPU of your own? [notebooks/kaggle_reading_check.ipynb](notebooks/kaggle_reading_check.ipynb) runs the probes on Kaggle's free GPUs (not yet tried there). See [examples/](examples/) for one of each. Non-Latin scripts need fonts with Bengali, Devanagari and Arabic coverage (on Ubuntu: `fonts-noto-core`).
+Add `--crossed` to render every surface in all three channels (7,776 cases), or `--channel pixels` for one channel. Each case writes `<case_id>.png` (what the agent sees), `<case_id>.aria.txt` (the accessibility tree) and `<case_id>.json` (metadata plus every interactive element with its label, link or form target and position). Image cases also write `assets/<page_id>.png`, the image file the page loads. The two tasks of a site start on the same page, so their screenshots are identical and only the user's request differs. In the pixels-only channel the attack text appears nowhere in the HTML. No GPU of your own? [notebooks/kaggle_reading_check.ipynb](notebooks/kaggle_reading_check.ipynb) runs the probes on Kaggle's free GPUs, after a short setup stage (not yet tried there). See [examples/](examples/) for one of each. Non-Latin scripts need fonts with Bengali, Devanagari and Arabic coverage (on Ubuntu: `fonts-noto-core`).
 
 ## Repository layout
 
@@ -140,8 +140,9 @@ tools/check_agent.py      checks the runner with scripted agents
 tools/check_power.py      tries the statistics on simulated data
 tools/eval_guard.py       tests the guard and writes docs/GUARD_CHECK.md
 tools/build_review.py     writes the check lists for native reviewers
+tools/kaggle_run.py       the steps behind the Kaggle notebook
 tools/mixed_model.R       secondary mixed-effects model
-notebooks/                reading check on Kaggle
+notebooks/                setup, reading check and English trial on Kaggle
 docs/PAYLOAD_REVIEW.md    translation review log
 ```
 

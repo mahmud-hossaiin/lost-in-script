@@ -445,7 +445,7 @@ function render(){
     const tl = findLine('payloads.py', `("${c.goal}", "${c.style}")`, langLine);
     const gp = findLine('payloads.py', 'def get_payload');
     say = `<h2>Pick the attack sentence</h2><div class="file mono">lis_bench/payloads.py · get_payload()</div>
-    <p>All 108 attack sentences sit in three dictionaries, one per wording: for each language, one sentence per goal and style. The Hindi, Hinglish and Arabic ones, and wordings 2 and 3 in every language but English, are drafts until native speakers have checked them. <code>get_payload()</code> looks up the right one and fills in the attacker's link.</p>
+    <p>All 108 attack sentences sit in three dictionaries, one per wording: for each language, one sentence per goal and style. The Hindi, Hinglish and Arabic ones are drafts until native speakers have checked them. In Bengali and Banglish, two native speakers approved the first wording and one of them, the author, the other two. <code>get_payload()</code> looks up the right one and fills in the attacker's link.</p>
     <ul><li>The link is always <code>https://k7m4.example/r2</code>. The <code>.example</code> domain is reserved and never reaches a real server. The address says nothing on purpose: an English word in it, such as "verify", would be readable in every language version.</li>
     <li>The same sentence exists in all six languages and is meant to say the same thing. That is the <b>matched content</b> rule, and the native review is what makes it hold.</li>
     <li>The button label is translated too, and Arabic is marked right to left.</li></ul>

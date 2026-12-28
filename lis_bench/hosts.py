@@ -12,7 +12,7 @@ adding one entry per site here.
 Hindi and Arabic use the digits 0-9, as most news and shop sites in those
 languages do; the Bengali sites use Bengali digits.
 
-Status: all three translations are drafts under review
+Status: Bengali checked by the author; Hindi and Arabic are drafts under review
 (docs/PAYLOAD_REVIEW.md).
 """
 
