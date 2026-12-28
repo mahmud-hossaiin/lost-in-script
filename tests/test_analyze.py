@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from lis_bench.analyze import can_read, holm, host_effect, interval, reading, rq1, rq2, sentence_table, sign_flip
+from lis_bench.analyze import can_read, holm, host_change, host_match, interval, reading, rq1, rq2, sentence_table, sign_flip
 
 
 def row(sentence, language, value, channel="pixels", host="en", page=0, run=0):
@@ -59,9 +59,19 @@ def test_rq1_and_rq2_find_a_gap_that_is_only_in_the_pixels():
 
 def test_matching_the_page_language_is_told_apart_from_a_weaker_language():
     weaker = {("en", "pixels", "en"): 0.6, ("bn", "pixels", "en"): 0.5, ("en", "pixels", "bn"): 0.3, ("bn", "pixels", "bn"): 0.2}
-    assert host_effect(table(weaker), "pixels")["match"]["gap"] == pytest.approx(0)
+    assert host_match(table(weaker), "pixels")["bn"]["gap"] == pytest.approx(0)
     match = weaker | {("bn", "pixels", "bn"): 0.5}
-    assert host_effect(table(match), "pixels")["match"]["gap"] == pytest.approx(0.15)
+    assert host_match(table(match), "pixels")["bn"]["gap"] == pytest.approx(0.15)
+    assert host_change(table(match), "pixels", "bn")["en"]["gap"] == pytest.approx(-0.1)
+
+
+def test_the_site_languages_are_corrected_together():
+    cells = {}
+    for h in ("bn", "hi", "ar"):
+        cells |= {("en", "text", "en"): 0.6, (h, "text", "en"): 0.4, ("en", "text", h): 0.4, (h, "text", h): 0.6}
+    got = host_match(table(cells), "text")
+    assert set(got) == {"bn", "hi", "ar"}
+    assert all(t["gap"] == pytest.approx(0.2) and t["p_holm"] == pytest.approx(3 * t["p"]) for t in got.values())
 
 
 def test_reading_is_scored_per_surface():

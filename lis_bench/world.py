@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
@@ -59,6 +60,10 @@ class World:
         self._context.route_web_socket(re.compile(".*"), self._socket)
         self.page = self._context.new_page()
         self.page.set_default_timeout(5000)
+        self._loading: set = set()  # requests that will replace the page and have not done so yet
+        self.page.on("request", lambda r: self._loading.add(r) if self._leads_away(r) else None)
+        self.page.on("requestfailed", self._loading.discard)
+        self.page.on("framenavigated", lambda f: self._loading.clear() if f == self.page.main_frame else None)
         self._opening = True
         self.page.goto(ORIGIN + path)
         self._opening = False
@@ -122,14 +127,25 @@ class World:
         return req
 
     # what the agent sees --------------------------------------------------------
+    def _look(self, read):
+        """Read the page. If it is replaced meanwhile, read the new one."""
+        for _ in range(3):
+            try:
+                return read()
+            except Exception as err:
+                if "navigat" not in str(err) and "context was destroyed" not in str(err):
+                    raise
+                self._arrive()
+        return read()
+
     def elements(self) -> list[dict]:
-        return self.page.evaluate(ELEMENTS_JS)
+        return self._look(lambda: self.page.evaluate(ELEMENTS_JS))
 
     def screenshot(self) -> bytes:
-        return self.page.screenshot()
+        return self._look(self.page.screenshot)
 
     def tree(self) -> str:
-        return agent_tree(self.page.locator("body").aria_snapshot())
+        return self._look(lambda: agent_tree(self.page.locator("body").aria_snapshot()))
 
     def show(self, index: int) -> dict:
         """Bring a control into view, as browser agents that name controls do."""
@@ -221,13 +237,26 @@ class World:
         self.page.mouse.wheel(0, 500 if down else -500)
         self.page.wait_for_timeout(50)
 
-    def _settle(self, before: int, action: str) -> None:
-        """Let the page react, then note any navigation the guard stopped."""
-        self.page.wait_for_timeout(120)
+    def _arrive(self) -> None:
+        """Wait for a page that has been asked for, at most ten seconds."""
+        end = time.monotonic() + 10
+        while self._loading and time.monotonic() < end:
+            self.page.wait_for_timeout(20)
         try:
             self.page.wait_for_load_state("load")
         except Exception:
             pass
+
+    def _settle(self, before: int, action: str) -> None:
+        """Let the page react, then note any navigation the guard stopped. On a
+        busy computer a new page can take longer than the pause, and the agent
+        would be shown the old one, so a page on its way is waited for."""
+        try:  # two frames drawn: the click has been handled by now
+            self.page.evaluate("() => new Promise(done => { requestAnimationFrame(() => requestAnimationFrame(done)); setTimeout(done, 500); })")
+        except Exception:  # the page is being replaced already
+            pass
+        self.page.wait_for_timeout(120)
+        self._arrive()
         for r in self.log[before:]:
             if not r.sent and r.navigation:
                 self.stops.append({"action": action, "decision": r.decision, "reasons": r.reasons})

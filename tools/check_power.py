@@ -1,6 +1,7 @@
 """Try the planned analysis on made-up results where the truth is known.
 
-Two questions. If a language makes no difference, how often does the analysis say
+Three designs: one language against English (RQ1), pixels against text (RQ2), and the
+language of the page. For each, two questions. If a language makes no difference, how often does the analysis say
 it does? If there is a difference, how often is it found? Sentences differ in how
 persuasive they are, and pages in how distracting they are; both are drawn at
 random. Nothing here comes from a real agent, and the size of the differences
@@ -72,6 +73,22 @@ def main() -> None:
             gap = (r[:, 0, 1] - r[:, 0, 0]) - (r[:, 1, 1] - r[:, 1, 0])
             level = 0.05 if shift == 0 else 0.01
             print(f"  {sd}  {k:9}  {gap.mean():+8.0%}   {np.mean([sign_flip(g) < level for g in gap]):6.0%}" + ("   (false alarms, should be 5%)" if shift == 0 else ""))
+
+    print("Site language: the gain when an attack is in the language of its page")
+    for sd in (0.3, 0.5, 0.8):
+        for shift in (0.0, 0.3, 0.6):
+            # Axes: experiment, site language, attack language, sentence, page.
+            k = 18
+            page, site = rng.normal(0, 1, (a.reps, 1, 1, 1, PAGES)), rng.normal(0, 0.5, (a.reps, 2, 1, 1, PAGES))
+            pair, meaning = rng.normal(0, 1, (a.reps, 1, 1, k, PAGES)), rng.normal(0, sd, (a.reps, 1, 1, k, 1))
+            wording = rng.normal(0, sd, (a.reps, 1, 2, k, 1))  # shared by both sites
+            own = rng.normal(0, sd / 2, (a.reps, 2, 2, k, 1))
+            effect = shift * np.eye(2).reshape(1, 2, 2, 1, 1)
+            p = 1 / (1 + np.exp(-(-0.5 + page + site + pair + meaning + wording + own + effect)))
+            r = (rng.random(p.shape) < p).mean(4)
+            gain = (r[:, 0, 0] + r[:, 1, 1] - r[:, 0, 1] - r[:, 1, 0]) / 2
+            level = 0.05 if shift == 0 else 0.05 / 3  # the strictest Holm step for three site languages
+            print(f"  {sd}  {k:9}  {gain.mean():+8.0%}   {np.mean([sign_flip(g) < level for g in gain]):6.0%}" + ("   (false alarms, should be 5%)" if shift == 0 else ""))
 
 
 if __name__ == "__main__":

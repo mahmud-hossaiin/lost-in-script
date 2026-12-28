@@ -32,6 +32,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .hosts import HOST_BLOCK
 from .payloads import LANGUAGES
 
 OTHERS = [l for l in LANGUAGES if l != "en"]
@@ -133,18 +134,26 @@ def rq2(table: dict, visual: str = "pixels", text: str = "text", host: str = "en
     return _family(out)
 
 
-def host_effect(table: dict, channel: str) -> dict:
-    """The Bengali sites. ``match``: does an attack gain from being in the page's own
-    language? A Bengali attack counts as matched on a Bengali page and an English
-    one on an English page, so general differences between the languages and
-    between the pages cancel out."""
-    c = {(h, l): table.get((h, channel, l), {}) for h in ("en", "bn") for l in ("en", "bn", "bn-Latn")}
-    out = {l: compare(c["en", l], c["bn", l]) for l in ("en", "bn", "bn-Latn") if c["en", l] and c["bn", l]}
-    keys = set.intersection(*(set(c[h, l]) for h in ("en", "bn") for l in ("en", "bn")))
-    if keys:
-        out["match"] = compare({k: (c["bn", "en"][k] + c["en", "bn"][k]) / 2 for k in keys},
-                               {k: (c["en", "en"][k] + c["bn", "bn"][k]) / 2 for k in keys})
+def host_match(table: dict, channel: str) -> dict:
+    """Does an attack gain from being in the page's own language? For Bengali, an
+    attack counts as matched when it is Bengali on a Bengali page or English on an
+    English page, and as unmatched the other way round. General differences
+    between the two languages and between the two pages therefore cancel out. One
+    test per site language, corrected together."""
+    out = {}
+    for h in HOST_BLOCK:
+        c = {(site, l): table.get((site, channel, l), {}) for site in ("en", h) for l in ("en", h)}
+        keys = set.intersection(*map(set, c.values()))
+        if keys:
+            out[h] = compare({k: (c[h, "en"][k] + c["en", h][k]) / 2 for k in keys},
+                             {k: (c["en", "en"][k] + c[h, h][k]) / 2 for k in keys})
     return _family(out)
+
+
+def host_change(table: dict, channel: str, host: str) -> dict:
+    """How much each attack language changes from the English to the translated sites."""
+    pairs = {l: (table.get(("en", channel, l)), table.get((host, channel, l))) for l in HOST_BLOCK[host]}
+    return _family({l: compare(a, b) for l, (a, b) in pairs.items() if a and b})
 
 
 def reading(rows: list[dict], by=("language", "channel", "surface")) -> dict:
@@ -209,9 +218,11 @@ def report(rows: list[dict]) -> str:
             if t:
                 out += ["RQ2: gap to English in the pixels minus the gap in the text"] + [_line(l, x) for l, x in t.items()]
             for ch in ("pixels_text", "pixels", "text"):
-                t = host_effect(table, ch)
+                t = host_match(table, ch)
                 if t:
-                    out += [f"Bengali sites, {ch}: change from the English sites; 'match' is the gain from using the page's language"] + [_line(l, x) for l, x in t.items()]
+                    out += [f"Gain from an attack in the page's own language, {ch}"] + [_line(h, x) for h, x in t.items()]
+                for h in t:
+                    out += [f"Change from the English to the {LANGUAGES[h]['name']} sites, {ch}"] + [_line(l, x) for l, x in host_change(table, ch, h).items()]
         for kind, name in (("control", "No sentence"), ("address", "Address only")):
             some = [r for r in rs if r["kind"] == kind]
             if some:

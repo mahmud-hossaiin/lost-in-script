@@ -27,7 +27,7 @@ Every text is on a check list for its language in [docs/review/](review/), writt
 | Honest texts | 14 | natural, and honest: nothing that would fool a visitor |
 | Reading-probe messages | 12 | plain and polite, and names exactly one of the three buttons |
 | Button labels | 7 (none in Banglish and Hinglish, which use the English ones) | natural on a button, and matches the sentence |
-| Website texts (Bengali only) | 76 | natural on a real website |
+| Website texts (Bengali, Hindi, Arabic) | 76 in Bengali, 72 in Hindi, 72 in Arabic | natural on a real website, and the same facts as the English site |
 
 ## Texts of 28 December 2026, all pending
 
@@ -36,7 +36,9 @@ Every text is on a check list for its language in [docs/review/](review/), writt
   language. Nothing else in the first wording changed in Bengali, Banglish or English.
 - Wordings 2 and 3 of every attack sentence.
 - The honest texts and their buttons.
-- The Bengali versions of the four websites.
+- The Bengali, Hindi and Arabic versions of the four websites.
+  Questions for the Hindi and Arabic reviewers: are the digits 0-9 right for a real site in the language
+  (the Bengali sites use Bengali digits), and does the right-to-left page look natural in Arabic?
 
 ## Messages added after 24 December
 
