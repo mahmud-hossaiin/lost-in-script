@@ -142,6 +142,7 @@ class Run:
         got = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env={**os.environ, **(env or {})})
         if got.returncode:
             print(got.stdout[-3000:])
+            self.facts["error"] = got.stdout[-6000:]
             raise Stop(f"This step failed: {what}.")
         print(f"   done in {time.time() - t:.0f} s", flush=True)
 
@@ -166,6 +167,7 @@ class Run:
         self.step("Refreshing the list of system packages", "apt-get", "update", "-qq")
         self.step("Installing the fonts", "apt-get", "install", "-y", "-qq", "fonts-noto-core")
         self.step("Installing the browser", sys.executable, "-m", "playwright", "install", "--with-deps", "chromium")
+        self.facts["playwright"] = _out(sys.executable, "-c", "import importlib.metadata as m; print(m.version('playwright'))")
         self.fonts()
 
     def fonts(self) -> None:
