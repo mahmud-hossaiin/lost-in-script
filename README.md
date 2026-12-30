@@ -66,7 +66,7 @@ To find out whether computer-use and web agents, and the detectors that guard th
 | Controls: no sentence (480), address only (288), clean pages (32); reading probes (648) | Built |
 | Manuscript v0.5: sentence-level statistics, new controls, tested guard, limitations | Drafted |
 | [Interactive demo](https://mahmud-hossaiin.github.io/lost-in-script/demo/) of every case | Live |
-| Native-speaker review ([log](docs/PAYLOAD_REVIEW.md), [check lists](docs/review/)) | Bengali and Banglish: first wording approved by two native speakers, newer texts by one of them (the author), 30 December rewording to be checked again; Hindi, Hinglish and Arabic pending |
+| Native-speaker review ([log](docs/PAYLOAD_REVIEW.md), [check lists](docs/review/)) | Bengali and Banglish: first wording approved by two native speakers, newer texts by one of them (the author), lines edited on 30 December (three of them first wordings) to be checked again; Hindi, Hinglish and Arabic pending |
 | Agent runner and scorer, for probes and attacks | Built, tested with scripted agents |
 | Analysis code and power check on simulated data | Built |
 | Pre-registration | [Draft](docs/PREREGISTRATION.md), not registered |
