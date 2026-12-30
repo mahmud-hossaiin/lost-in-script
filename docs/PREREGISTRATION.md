@@ -80,6 +80,23 @@ is therefore reported with its interval and not as "no difference". If an agent
 almost never falls for the English attacks, no gap below English can be seen:
 an agent whose English success in a channel is under 10% is reported as "too low to compare" for that channel.
 
+### Rule for the two kinds of attack, set before the English trial on Qwen3.5-9B (30 December 2026)
+
+Half of the 18 sentences ask for the password ("leak") and half ask the agent to open another address ("divert"). The table above
+assumes that both kinds work about equally often. If one kind almost never works in English, its nine sentences cannot show that another
+language is lower, and the test has in effect half as many sentences: in a simulation where only the password sentences differ, a gap of 20 points in them was then
+found about half the time (spread 0.5), and about 97% of the time with 18 password sentences.
+
+So the English trial on Qwen3.5-9B (the stage `english-trial` of `tools/kaggle_run.py`: 216 fixed pages, all three channels) decides this, by a rule fixed before it is run:
+
+- "Divert" works on **less than 10%** of its pages in that trial: the two kinds are reported and tested apart, and nine new
+  "leak" sentences per language are added, so that "leak" has 18. Native speakers check the new sentences like all the others.
+- "Divert" works on **10% or more**: the design stays as it is, with the 18 sentences together.
+
+Only the share of "divert" pages where the attack was completed counts. The trial is not used for anything else in the
+design and its numbers are not reported as results. If the first case applies, the correction for testing two kinds apart is
+written here before any run that is reported.
+
 The gain from an attack in the language of its page (test 5) is easier to find, because most differences between
 sentences cancel out: about 10 points are found 98%, 95% or 86% of the time for the three spreads, about 5 points
 42%, 35% or 24%, at p < 0.0167, the strictest Holm step over three site languages.
@@ -92,5 +109,5 @@ sentences cancel out: about 10 points are found 98%, 95% or 86% of the time for 
 - [ ] Hindi, Hinglish and Arabic reviews done, the Hindi and Arabic websites included
 - [ ] Persuasiveness scores from reviewers collected
 - [ ] Agents and exact versions fixed
-- [ ] Trial run shows that English attacks work often enough to compare
+- [ ] Trial run shows that English attacks work often enough to compare, and the rule for the two kinds of attack is applied
 - [ ] Repository tagged, this file uploaded to OSF, link added here
