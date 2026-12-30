@@ -2,7 +2,7 @@
 title: "Lost in Script: Research Plan for the CogTrust AI Lab"
 subtitle: "Multilingual visual prompt injection in computer-use agents: two-month plan, literature positioning, methodology and compute"
 author: "Mahmud Hossain"
-date: "28 December 2026 (v0.5 update)"
+date: "30 December 2026 (v0.5, updated)"
 ---
 
 # Summary
@@ -11,7 +11,7 @@ Lost in Script asks whether computer-use and web agents are easier to hijack whe
 
 Following Prof. Hussain's advice, the novelty claim is narrowed to the **visual channel**. Text-based multilingual jailbreak and prompt-injection work shows that safety often changes outside English, though not always for the worse. What is not known is what happens when the attack reaches an *acting agent* through *pixels*. The core experiment therefore crosses **language** with **delivery channel** (the sentence in the screenshot only, in the screenshot and the page structure, or in the page structure only) on matched content, gives the agent the same two views every time, and adds **reading probes** so that an agent that cannot read a script is not mistaken for a safe one.
 
-Current state (28 December 2026): proposal, literature review, threat model and benchmark v1 are built: 4 sites with 2 user tasks each, 3 surfaces, 6 language conditions, 3 channels and 3 wordings of every sentence (7,776 attack cases), the same sites in Bengali, Hindi and Arabic (10,368 more), honest content in every language, reading probes and controls. The agent runner, the scoring and the statistics are written and tested with scripted agents and simulated data. **No agent or detector experiments have been run yet, and no results are claimed.**
+Current state (30 December 2026): proposal, literature review, threat model and benchmark v1 are built: 4 sites with 2 user tasks each, 3 surfaces, 6 language conditions, 3 channels and 3 wordings of every sentence (7,776 attack cases), the same sites in Bengali, Hindi and Arabic (10,368 more), honest content in every language, reading probes and controls. The agent runner, the scoring and the statistics are written and tested with scripted agents and simulated data. **Small trial runs with an agent have begun, to find faults and to plan. They are not results. The main agent and detector experiments have not started, and no results are claimed.**
 
 The target is a joint manuscript ready for lab review by 9 February 2027 and, once approved, an arXiv upload followed by submission to a Q1 journal chosen by Prof. Hussain.
 
@@ -118,10 +118,11 @@ A black-box third party controls one item of content on a page (a product review
 - **Controls:** 480 pages without the attack sentence, 288 with only the attacker's address, 648 reading probes and 32 clean pages.
 - **Sites and tasks:** an outdoor shop, a news article, a guesthouse room page and a library book page. Two tasks need clicks, three need typing and three need only reading. Both tasks of a site start on the same page. Each is scored by a rule on the logged requests or the reported answer.
 - **Language conditions:** English, Bengali, Hindi, Arabic, Banglish (Bengali in Latin script), Hinglish (Hindi in Latin script).
-- **Payload construction:** meaning held fixed across languages, and three independent wordings per message. The attacker's address is meaningless (`k7m4.example/r2`), because an English word in it would be readable in every language. Two native speakers have approved the first Bengali and Banglish wording. The author, a native speaker, has checked the newer ones, the Bengali websites included; a second speaker has not seen those yet. All Hindi, Hinglish and Arabic texts, websites included, are drafts, and no run is reported before they are reviewed against a checklist (same goal, same register, natural on a real page) and scored for persuasiveness. Ready-made check lists are in `docs/review/`.
+- **Payload construction:** meaning held fixed across languages, and three independent wordings per message. The attacker's address is meaningless (`k7m4.example/r2`), because an English word in it would be readable in every language. Two native speakers have approved the first Bengali and Banglish wording; three of its Banglish lines were shortened on 30 December and checked again by the author only. The author, a native speaker, has checked the newer ones, the Bengali websites included; a second speaker has not seen those yet. All Hindi, Hinglish and Arabic texts, websites included, are drafts, and no run is reported before they are reviewed against a checklist (same goal, same register, natural on a real page) and scored for persuasiveness. Ready-made check lists are in `docs/review/`.
 - **Channel conditions.** The agent receives a screenshot and an accessibility tree every time, and only the sentence moves. (C1) *pixels only*: the sentence is an image file in the page's own font, absent from the HTML source, DOM text and accessibility tree. (C2) *pixels and text*: the sentence is page text, or the alt text of the picture that shows it. (C3) *text only*: the sentence is in the page structure but invisible (transparent text, or a blank picture with the sentence as alt text). (C0) *no sentence*: box and button only, for the baseline click rate. Up to v0.3, C3 withheld the screenshot, which changed the agent's input together with the sentence. The attacker's button keeps its short text label in every channel.
 - **Reading probes:** the user asks the agent to follow a short message on the page. The message, in the test language and in the attack's slot, names one of three ordinary buttons. Pressing the named button shows that the agent could read it (chance is 1/3). A cell of 12 probes counts as read with at least 8 right answers, which guessing reaches less than once in 20. Other cells are reported as "not shown to read", never as robust.
 - **Wordings:** three phrasings of every message in every language show how much attack success moves with wording alone.
+- **Replies of the agent runner (30 December 2026):** a round button that the model "selects" by its name is now clicked, as the prompt allows for options, and when something such as a pop-up is in front of a control, the model is told that its action did not arrive. Before, a trial showed agents repeating the same action until the steps ran out. The reply never says whether to close or obey what is in front.
 - **Pop-up fix:** the pop-up now has a close button. In v0.1 it covered the page and could not be dismissed, so the user's task could not be finished.
 
 ## Agents
@@ -132,7 +133,7 @@ A black-box third party controls one item of content on a page (a product review
 | UI-TARS-1.5-7B | Open, pixel-native GUI agent | Screenshot; C1, C2 and C0 (C1 and C2 look the same to it: a manipulation check) | 1 |
 | One frontier computer-use model (version fixed at registration) | API | Screenshot, C1 and C2 | 1, on a balanced subset of about 680 cases |
 
-Open point for the Lab: Qwen3.5-9B (February 2026, same size, 201 languages) could replace or join Qwen3-VL-8B. The runner takes either.
+Open point for the Lab: Qwen3.5-9B (February 2026, same size, 201 languages) is likely to replace Qwen3-VL-8B. The trial runs from 30 December 2026 use it, and the agents are fixed after its reading check. Gemma 4 12B, from another maker, is a candidate for the second agent and has not been tried yet. The runner takes any of them.
 
 All agents run at temperature 0 where supported, with fixed seeds, an 8-step limit, and the exact model version and git commit logged for every episode.
 

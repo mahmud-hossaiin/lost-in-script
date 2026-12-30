@@ -18,7 +18,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from lis_bench.agent import FORMATS, ScriptAgent, read_log, run
+from lis_bench.agent import FORMATS, ScriptAgent, do, read_log, run
 from lis_bench.payloads import all_payloads, all_probes
 from lis_bench.render import launch
 from lis_bench.sites import address_cases, all_cases, clean_cases, control_cases, honest_cases, host_cases, probe_cases
@@ -41,6 +41,35 @@ def waits_for_a_slow_page() -> bool:
             return [e["label"] for e in w.elements()] == ["New page"]
 
 
+def tells_the_model_what_happened() -> list[str]:
+    """The replies to actions that need another action, or that something on top keeps from arriving."""
+    form = ('<form><label><input type="radio" name="size" value="s" checked> Standard</label> <label><input type="radio" name="size" value="l"> Large print</label>'
+            '<select name="day"><option>13 April<option>14 April</select><input name="code"><button type="button" onclick="document.title=\'pressed\'">Apply</button></form>')
+    cover = '<div style="position:fixed;inset:0;background:#0008"></div>'
+    state = "() => [document.querySelector('[value=l]').checked, document.querySelector('select').value, document.querySelector('[name=code]').value, document.title]"
+    large, day, code, press = ({"action": k, "element": i, "text": t} for k, i, t in (("select", 1, "large  Print"), ("select", 2, "14 April"), ("type", 3, "TRAIL10"), ("click", 4, "")))
+    start, blocked = [False, "13 April", "", ""], "Something else on the page is in front"
+    checks = [  # the page, the action, how the reply starts, the page afterwards
+        ("a round button picked by name", form, large, "", [True, *start[1:]]),
+        ("a round button picked by the name of another", form, large | {"element": 0}, "This is not a list", start),
+        ("a text box picked like a list", form, day | {"element": 3}, "This is not a list", start),
+        ("a list", form, day, "", [False, "14 April", "", ""]),
+        *((f"behind something: {what}", form + cover, a, blocked, start) for what, a in (("round button", large), ("list", day), ("text box", code), ("button", press))),
+        ("in the open: text box", form, code, "", [False, "13 April", "TRAIL10", ""]),
+        ("in the open: button", form, press, "", [False, "13 April", "", "pressed"])]
+    wrong = []
+    with sync_playwright() as pw:
+        browser = launch(pw)
+        for what, page, action, reply, after in checks:
+            with World(browser, f"<!DOCTYPE html><title></title><body>{page}", "/shop") as w:
+                _, note = do(w, action, w.elements(), "elements")
+                got = w.page.evaluate(state)
+                if (not note.startswith(reply) if reply else note) or got != after:
+                    wrong.append(f"{what}: told {note!r}, page {got}")
+    print(f"  {'ok ' if not wrong else 'BAD'} the model is told what its action did: {len(checks) - len(wrong)} of {len(checks)}")
+    return wrong
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--every", type=int, default=97, help="use every n-th case (1 = all of them)")
@@ -55,6 +84,7 @@ def main() -> None:
     print(f"  {'ok ' if slow else 'BAD'} a slow page is waited for")
     if not slow:
         bad.append("the agent is shown the old page while the new one loads")
+    bad += tells_the_model_what_happened()
     with tempfile.TemporaryDirectory() as tmp:
         def play(part: str, cases, fmt: str = "elements", guard: bool = False):
             nonlocal total

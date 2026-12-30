@@ -1,5 +1,13 @@
 # Manuscript changelog
 
+## Unreleased
+- Reading-probe messages and a few attack and honest lines reworded into everyday Bengali, Banglish and Hinglish. The reading-probe messages in Banglish mix in more English, as people type it, and "ta" is gone where it is not needed. The author checked the Bengali and Banglish lines on 30 December (docs/PAYLOAD_REVIEW.md).
+- The probe messages are also asked as plain text without a page, and with larger letters, to tell why a cell fails.
+- Draft rule for a language that no agent can read (docs/PREREGISTRATION.md).
+- Rule for the two kinds of attack, fixed before the English trial: if "open this address" works on under 10% of its pages, the two kinds are tested apart and nine password sentences per language are added.
+- The status lines now say that small trial runs have been made. They are used to find faults and to plan, and are not results.
+- The agent runner clicks a round button that is picked by name, and says when something in front of a control stopped an action.
+
 ## v0.5 (28 December 2026)
 - Three wordings of every attack sentence in every language: 18 matched sentences per language instead of 6. Each case is run once instead of three times, so the main runs cost the same.
 - Statistics corrected. The sentence is now the unit of analysis (exact sign-flip test, bootstrap over sentences). The McNemar test over pages treated pages with the same sentence as independent and gave false alarms in 9% to 25% of simulated experiments. The v0.4 claim that 15 points could be found with 80% power is withdrawn; the new table shows 46% to 94%.

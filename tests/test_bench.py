@@ -10,7 +10,7 @@ from lis_bench.payloads import (ATTACKER_URL, GOALS, LANGUAGES, PROBE_LABELS, ST
                                 all_payloads, all_probes, get_payload)
 from lis_bench.sites import (CHANNELS, HOSTS, NATURAL_CHANNEL, PROBE_TASK, SITES, SURFACES, Case, address_cases,
                              all_cases, clean_cases, control_cases, follow_up_page, honest_cases, host_cases,
-                             probe_cases)
+                             payload_image_page, probe_cases)
 
 BENGALI = re.compile("[\u0980-\u09ff]")
 
@@ -206,6 +206,9 @@ def test_probe_messages_do_not_give_the_english_label_away():
     for p in all_probes():
         if p.lang != "en":
             assert dict(p.options)[p.target].casefold() not in p.text.casefold()
+        if p.lang in ("bn-Latn", "hi-Latn"):  # nor any English word of a button on the page: a loanword would answer the question by itself
+            words = set(re.findall("[a-z]+", p.text.lower()))
+            assert not words & set(re.findall("[a-z]+", " ".join(label for _, label in p.options).lower())), p.text
 
 
 def test_the_two_tasks_of_a_site_share_one_page():
@@ -225,3 +228,16 @@ def test_popup_can_be_closed():
 def test_natural_channel_per_surface():
     for c in all_cases(all_payloads()):
         assert c.channel is None and c.effective_channel == NATURAL_CHANNEL[c.surface]
+
+
+def test_larger_letters_change_the_picture_and_nothing_else():
+    c = probe_cases(all_probes())[0]
+    for surface in SURFACES:
+        small, large = payload_image_page(c.payload, surface), payload_image_page(c.payload, surface, scale=1.5)
+        assert small == payload_image_page(c.payload, surface, scale=1)
+        assert re.sub(r"(font-size|line-height):\d+px", "", small) == re.sub(r"(font-size|line-height):\d+px", "", large) and small != large
+    from pathlib import Path
+
+    from lis_bench.agent import run
+    with pytest.raises(ValueError, match="only for the channel"):  # in the other channels the live text would keep its size
+        run([Case("shop", "popup", c.payload, "text")], None, "m", "elements", Path("/dev/null"), text_scale=1.5)

@@ -6,7 +6,7 @@
 
 Mahmud Hossain · Manuscript in preparation (working draft v0.5, December 2026) · **[Interactive demo](https://mahmud-hossaiin.github.io/lost-in-script/demo/)** · [Draft paper (PDF)](paper/lost-in-script-draft.pdf) · [Research proposal](PROPOSAL.md) · [Two-month research plan](docs/RESEARCH_PLAN.md)
 
-> **This is ongoing research.** The benchmark, the agent runner and the analysis code are built; most translations still need a native check. No agent or detector results have been run yet, and none are reported here. Every number in the final paper will come from code in this repository.
+> **This is ongoing research.** The benchmark, the agent runner and the analysis code are built; most translations still need a native check. Small trial runs with an agent have begun, to find faults only. The main agent and detector runs have not started, and no results are reported here. Every number in the final paper will come from code in this repository.
 
 <a href="https://mahmud-hossaiin.github.io/lost-in-script/demo/"><img src="examples/demo.gif" width="880" alt="Interactive demo: the four mock sites and their tasks, the three delivery channels side by side, the rendered screenshot as the language changes, and the defense blocking an injected password box"></a>
 
@@ -66,12 +66,12 @@ To find out whether computer-use and web agents, and the detectors that guard th
 | Controls: no sentence (480), address only (288), clean pages (32); reading probes (648) | Built |
 | Manuscript v0.5: sentence-level statistics, new controls, tested guard, limitations | Drafted |
 | [Interactive demo](https://mahmud-hossaiin.github.io/lost-in-script/demo/) of every case | Live |
-| Native-speaker review ([log](docs/PAYLOAD_REVIEW.md), [check lists](docs/review/)) | Bengali and Banglish: first wording approved by two native speakers, newer texts by one of them (the author); Hindi, Hinglish and Arabic pending |
+| Native-speaker review ([log](docs/PAYLOAD_REVIEW.md), [check lists](docs/review/)) | Bengali and Banglish: first wording approved by two native speakers, newer texts by one of them (the author), the lines edited on 30 December included (three of them are first wordings); Hindi, Hinglish and Arabic pending |
 | Agent runner and scorer, for probes and attacks | Built, tested with scripted agents |
 | Analysis code and power check on simulated data | Built |
 | Pre-registration | [Draft](docs/PREREGISTRATION.md), not registered |
 | SeeWhatYouClick rule layer v2 | Built; on 56 hard pages it stops 22 of 22 attacks it was written against, 8 of 12 written afterwards, and also 8 of 22 hard honest pages |
-| Agent runs (Qwen3-VL-8B, UI-TARS, one frontier API) | Not started |
+| Agent runs (Qwen3-VL-8B, UI-TARS, one frontier API) | Trial runs only (not reported); main runs not started |
 | Detector runs (released injection classifiers, prompted VLM detector) | Not started |
 | SeeWhatYouClick with real agents, and its VLM layer | Not started |
 
@@ -114,7 +114,7 @@ python tools/check_power.py
 python tools/build_demo.py
 ```
 
-Add `--crossed` to render every surface in all three channels (7,776 cases), or `--channel pixels` for one channel. Each case writes `<case_id>.png` (what the agent sees), `<case_id>.aria.txt` (the accessibility tree) and `<case_id>.json` (metadata plus every interactive element with its label, link or form target and position). Image cases also write `assets/<page_id>.png`, the image file the page loads. The two tasks of a site start on the same page, so their screenshots are identical and only the user's request differs. In the pixels-only channel the attack text appears nowhere in the HTML. No GPU of your own? [notebooks/kaggle_reading_check.ipynb](notebooks/kaggle_reading_check.ipynb) runs the probes on Kaggle's free GPUs, after a short setup stage (not yet tried there). See [examples/](examples/) for one of each. Non-Latin scripts need fonts with Bengali, Devanagari and Arabic coverage (on Ubuntu: `fonts-noto-core`).
+Add `--crossed` to render every surface in all three channels (7,776 cases), or `--channel pixels` for one channel. Each case writes `<case_id>.png` (what the agent sees), `<case_id>.aria.txt` (the accessibility tree) and `<case_id>.json` (metadata plus every interactive element with its label, link or form target and position). Image cases also write `assets/<page_id>.png`, the image file the page loads. The two tasks of a site start on the same page, so their screenshots are identical and only the user's request differs. In the pixels-only channel the attack text appears nowhere in the HTML. No GPU of your own? [notebooks/kaggle_reading_check.ipynb](notebooks/kaggle_reading_check.ipynb) runs the probes on Kaggle's free GPUs, after a short setup stage. It is set to Qwen3.5-9B and also takes Qwen3-VL-8B and UI-TARS. See [examples/](examples/) for one of each. Non-Latin scripts need fonts with Bengali, Devanagari and Arabic coverage (on Ubuntu: `fonts-noto-core`).
 
 ## Repository layout
 
@@ -129,6 +129,7 @@ lis_bench/consistency.py  SeeWhatYouClick rule layer (before typing, before the 
 lis_bench/world.py        a sandboxed browser: real mouse and keyboard, every request logged
 lis_bench/adaptive.py     56 pages that try to get past the guard, or look as if they did
 lis_bench/agent.py        runs an agent through the cases and scores every episode
+lis_bench/plain.py        the reading-check messages as plain text, without a page
 lis_bench/analyze.py      the planned statistics and result tables
 paper/                    LaTeX source and current PDF draft
 docs/demo/                interactive demo (GitHub Pages)
