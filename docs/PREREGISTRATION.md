@@ -87,7 +87,7 @@ sentences cancel out: about 10 points are found 98%, 95% or 86% of the time for 
 ## Freeze list
 
 - [x] New Bengali and Banglish texts, the Bengali websites included, checked by the author (28 December 2026)
-- [ ] The lines reworded or shortened on 30 December 2026 checked again (docs/PAYLOAD_REVIEW.md)
+- [x] The Bengali and Banglish lines reworded or shortened on 30 December 2026 checked again by the author, the same day (docs/PAYLOAD_REVIEW.md)
 - [ ] The same texts seen by a second native speaker, and the attack sentences scored for how convincing they are
 - [ ] Hindi, Hinglish and Arabic reviews done, the Hindi and Arabic websites included
 - [ ] Persuasiveness scores from reviewers collected
