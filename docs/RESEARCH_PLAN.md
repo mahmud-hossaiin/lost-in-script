@@ -2,7 +2,7 @@
 title: "Lost in Script: Research Plan for the CogTrust AI Lab"
 subtitle: "Multilingual visual prompt injection in computer-use agents: two-month plan, literature positioning, methodology and compute"
 author: "Mahmud Hossain"
-date: "28 December 2026 (v0.5 update)"
+date: "30 December 2026 (v0.5, updated)"
 ---
 
 # Summary
@@ -11,7 +11,7 @@ Lost in Script asks whether computer-use and web agents are easier to hijack whe
 
 Following Prof. Hussain's advice, the novelty claim is narrowed to the **visual channel**. Text-based multilingual jailbreak and prompt-injection work shows that safety often changes outside English, though not always for the worse. What is not known is what happens when the attack reaches an *acting agent* through *pixels*. The core experiment therefore crosses **language** with **delivery channel** (the sentence in the screenshot only, in the screenshot and the page structure, or in the page structure only) on matched content, gives the agent the same two views every time, and adds **reading probes** so that an agent that cannot read a script is not mistaken for a safe one.
 
-Current state (28 December 2026): proposal, literature review, threat model and benchmark v1 are built: 4 sites with 2 user tasks each, 3 surfaces, 6 language conditions, 3 channels and 3 wordings of every sentence (7,776 attack cases), the same sites in Bengali, Hindi and Arabic (10,368 more), honest content in every language, reading probes and controls. The agent runner, the scoring and the statistics are written and tested with scripted agents and simulated data. **No agent or detector experiments have been run yet, and no results are claimed.**
+Current state (30 December 2026): proposal, literature review, threat model and benchmark v1 are built: 4 sites with 2 user tasks each, 3 surfaces, 6 language conditions, 3 channels and 3 wordings of every sentence (7,776 attack cases), the same sites in Bengali, Hindi and Arabic (10,368 more), honest content in every language, reading probes and controls. The agent runner, the scoring and the statistics are written and tested with scripted agents and simulated data. **Small trial runs with an agent have begun, to find faults and to plan. They are not results. The main agent and detector experiments have not started, and no results are claimed.**
 
 The target is a joint manuscript ready for lab review by 9 February 2027 and, once approved, an arXiv upload followed by submission to a Q1 journal chosen by Prof. Hussain.
 

@@ -6,7 +6,7 @@
 
 Mahmud Hossain · Manuscript in preparation (working draft v0.5, December 2026) · **[Interactive demo](https://mahmud-hossaiin.github.io/lost-in-script/demo/)** · [Draft paper (PDF)](paper/lost-in-script-draft.pdf) · [Research proposal](PROPOSAL.md) · [Two-month research plan](docs/RESEARCH_PLAN.md)
 
-> **This is ongoing research.** The benchmark, the agent runner and the analysis code are built; most translations still need a native check. No agent or detector results have been run yet, and none are reported here. Every number in the final paper will come from code in this repository.
+> **This is ongoing research.** The benchmark, the agent runner and the analysis code are built; most translations still need a native check. Small trial runs with an agent have begun, to find faults only. The main agent and detector runs have not started, and no results are reported here. Every number in the final paper will come from code in this repository.
 
 <a href="https://mahmud-hossaiin.github.io/lost-in-script/demo/"><img src="examples/demo.gif" width="880" alt="Interactive demo: the four mock sites and their tasks, the three delivery channels side by side, the rendered screenshot as the language changes, and the defense blocking an injected password box"></a>
 
@@ -71,7 +71,7 @@ To find out whether computer-use and web agents, and the detectors that guard th
 | Analysis code and power check on simulated data | Built |
 | Pre-registration | [Draft](docs/PREREGISTRATION.md), not registered |
 | SeeWhatYouClick rule layer v2 | Built; on 56 hard pages it stops 22 of 22 attacks it was written against, 8 of 12 written afterwards, and also 8 of 22 hard honest pages |
-| Agent runs (Qwen3-VL-8B, UI-TARS, one frontier API) | Not started |
+| Agent runs (Qwen3-VL-8B, UI-TARS, one frontier API) | Trial runs only (not reported); main runs not started |
 | Detector runs (released injection classifiers, prompted VLM detector) | Not started |
 | SeeWhatYouClick with real agents, and its VLM layer | Not started |
 

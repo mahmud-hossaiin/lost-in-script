@@ -5,6 +5,7 @@
 - The probe messages are also asked as plain text without a page, and with larger letters, to tell why a cell fails.
 - Draft rule for a language that no agent can read (docs/PREREGISTRATION.md).
 - Rule for the two kinds of attack, fixed before the English trial: if "open this address" works on under 10% of its pages, the two kinds are tested apart and nine password sentences per language are added.
+- The status lines now say that small trial runs have been made. They are used to find faults and to plan, and are not results.
 - The agent runner clicks a round button that is picked by name, and says when something in front of a control stopped an action.
 
 ## v0.5 (28 December 2026)
