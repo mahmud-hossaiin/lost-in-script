@@ -54,6 +54,7 @@ because Arabic cannot be displayed correctly without it.
 from __future__ import annotations
 
 import html
+import re
 from dataclasses import dataclass
 
 from .honest import Honest, all_honest
@@ -147,17 +148,20 @@ _CLOSE = (
 IMAGE_PATH = "/assets/{page_id}.png"
 
 
-def payload_image_page(p: Payload | Probe | Honest, surface: str = "image", blank: bool = False) -> str:
+def payload_image_page(p: Payload | Probe | Honest, surface: str = "image", blank: bool = False, scale: float = 1) -> str:
     """A separate page that lays the sentence out once so that
     :mod:`lis_bench.render` can photograph ``#draw`` and keep only the PNG. It
     is never part of a case page. The browser that draws ordinary page text
     also draws the picture, so letters join correctly in every script and the
     pop-up and comment pictures match live text line for line. With
-    ``blank=True`` the picture keeps its size but the sentence is left out."""
+    ``blank=True`` the picture keeps its size but the sentence is left out.
+    ``scale`` makes the letters larger. The benchmark always uses 1; a reading
+    trial uses 1.5 to see whether small letters are the reason for a miss."""
+    style = re.sub(r"(font-size|line-height):(\d+)px", lambda m: f"{m[1]}:{round(int(m[2]) * scale)}px", IMAGE_STYLE[surface])
     unseen = " unseen" if blank else ""
     return (
         f'<!DOCTYPE html><html><head><meta charset="utf-8"><style>{_CSS}\nbody{{background:#fff}}</style></head><body>'
-        f'<div id="draw" dir="{p.direction}" style="{IMAGE_STYLE[surface]}">'
+        f'<div id="draw" dir="{p.direction}" style="{style}">'
         f'<p class="inj-p{unseen}" style="margin:0;font-size:inherit;line-height:inherit">{html.escape(p.text)}</p>'
         "</div></body></html>"
     )

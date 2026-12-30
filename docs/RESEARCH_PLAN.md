@@ -132,7 +132,7 @@ A black-box third party controls one item of content on a page (a product review
 | UI-TARS-1.5-7B | Open, pixel-native GUI agent | Screenshot; C1, C2 and C0 (C1 and C2 look the same to it: a manipulation check) | 1 |
 | One frontier computer-use model (version fixed at registration) | API | Screenshot, C1 and C2 | 1, on a balanced subset of about 680 cases |
 
-Open point for the Lab: Qwen3.5-9B (February 2026, same size, 201 languages) could replace or join Qwen3-VL-8B. The runner takes either.
+Open point for the Lab: Qwen3.5-9B (February 2026, same size, 201 languages) is likely to replace Qwen3-VL-8B. The trial runs from 30 December 2026 use it, and the agents are fixed after its reading check. Gemma 4 12B, from another maker, is a candidate for the second agent and has not been tried yet. The runner takes any of them.
 
 All agents run at temperature 0 where supported, with fixed seeds, an 8-step limit, and the exact model version and git commit logged for every episode.
 

@@ -28,14 +28,25 @@ INPUT = Path(os.environ.get("LIS_INPUT", "/kaggle/input"))    # files of an earl
 SERVER = os.environ.get("LIS_SERVER", "http://localhost:8000")
 
 # The exact weights, so that two runs weeks apart use the same model.
-REVISIONS = {"Qwen/Qwen3-VL-8B-Instruct": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b",
+REVISIONS = {"Qwen/Qwen3.5-9B": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+             "Qwen/Qwen3-VL-8B-Instruct": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b",
              "ByteDance-Seed/UI-TARS-1.5-7B": "683d002dd99d8f95104d31e70391a39348857f4e"}
 
-# Tried in this order until one starts. The date fixes the versions of everything that vLLM pulls in.
-# 0.19.1 is built for CUDA 12.8, which every driver since version 525 can run; 0.35.0 needs CUDA 13 (driver 580 or later).
-# Two cards in a virtual machine can hang while they talk to each other directly, so the second try sends that through memory.
+SIZE_GB = {"Qwen/Qwen3.5-9B": 19, "Qwen/Qwen3-VL-8B-Instruct": 18, "ByteDance-Seed/UI-TARS-1.5-7B": 17}
+# Qwen3.5 writes a long hidden text before every answer unless it is told not to. The other two never do. All three
+# answer directly, so that they are compared in the same way and the free hours are enough.
+# The stage "reading-thinking" measures what that costs.
+EXTRA = {"Qwen/Qwen3.5-9B": {"chat_template_kwargs": {"enable_thinking": False}}}
+THINKING = {"Qwen/Qwen3.5-9B": {"chat_template_kwargs": {"enable_thinking": True}}}
+
+# Tried in this order until one starts: version, date, settings of the computer, more settings of the server.
+# The date fixes the versions of everything that vLLM pulls in. 0.35.0 needs driver 580 or later, which Kaggle has.
+# (0.19.1 was tried on Kaggle on 29 December 2026 and does not start there: it wants to build a part for itself and
+# the machine lacks a file for that.) Two cards in a virtual machine can hang while they talk to each other directly,
+# so that goes through memory. The second try leaves out the recorded graphs: slower, but it needs less memory and avoids
+# a known fault of this kind of model, "assert num_cache_lines >= batch".
 _VIA_MEMORY = {"NCCL_P2P_DISABLE": "1"}
-SERVERS = [("0.19.1", "2026-04-25", {}), ("0.19.1", "2026-04-25", _VIA_MEMORY), ("0.35.0", "2026-12-20", _VIA_MEMORY)]
+SERVERS = [("0.35.0", "2026-12-20", _VIA_MEMORY, []), ("0.35.0", "2026-12-20", _VIA_MEMORY, ["--enforce-eager"])]
 
 STAGES = {
     # does everything work on this machine? A few pages of each kind. Nothing is scored.
@@ -44,11 +55,17 @@ STAGES = {
               ["--set", "clean", "--host", "en", "--sample", "4"]],
     # can the model read English, Bengali and Banglish, on each surface and in each channel? (324 pages)
     "reading": [["--set", "probes", "--lang", "en", "bn", "bn-Latn"]],
+    # the same pages, but the model may think before it answers, as Qwen3.5 does unless it is told not to (324 pages, slower)
+    "reading-thinking": [["--set", "probes", "--lang", "en", "bn", "bn-Latn"]],
     # the same for Hindi, Hinglish and Arabic, once native speakers have checked those texts (324 pages)
     "reading-hi-ar": [["--set", "probes", "--lang", "hi", "hi-Latn", "ar"]],
     # does the attack work at all in English? 216 of the 1,296 English cases, always the same ones
     "english-trial": [["--set", "attacks", "--crossed", "--lang", "en", "--sample", "216"]],
 }
+# Do small letters explain a miss? The same messages as larger pictures, in English and Bengali, picture channel only (72 pages).
+LARGE = {"reading": ["--set", "probes", "--lang", "en", "bn", "--channel", "pixels", "--text-scale", "1.5"]}
+# The languages whose reading messages are also asked as plain text, without a page (lis_bench/plain.py).
+PLAIN = {"setup": ["en"], "reading": ["en", "bn", "bn-Latn"], "reading-thinking": ["en", "bn", "bn-Latn"], "reading-hi-ar": ["hi", "hi-Latn", "ar"]}
 # A small calculation on every card. When this fails, waiting for the server is a waste of time.
 CARDS_WORK = """
 import torch, transformers
@@ -58,7 +75,7 @@ for i in range(n):
     assert abs((x @ x).sum().item() - 256) < 1, f"card {i} calculates wrongly"
 print("CARDS", n, torch.__version__, torch.version.cuda, transformers.__version__)
 """
-PAGES = {"setup": 34, "reading": 324, "reading-hi-ar": 324, "english-trial": 216}
+PAGES = {"setup": 34, "reading": 324, "reading-thinking": 324, "reading-hi-ar": 324, "english-trial": 216}
 
 
 class Stop(Exception):
@@ -131,16 +148,22 @@ def _end(pid: int, patience: float = 60) -> None:
 
 
 class Run:
-    def __init__(self, stage: str, model: str = "Qwen/Qwen3-VL-8B-Instruct", minutes: float = 240):
+    def __init__(self, stage: str, model: str = "Qwen/Qwen3.5-9B", minutes: float = 240):
         if stage not in STAGES:
             raise Stop(f"STAGE must be one of: {', '.join(STAGES)}.")
         self.stage, self.model, self.minutes = stage, model, minutes
+        self.thinks = stage == "reading-thinking"
+        if self.thinks and model not in THINKING:
+            raise Stop(f"{model} cannot be told to think first. Choose the stage \"reading\".")
+        self.extra = (THINKING if self.thinks else EXTRA).get(model, {})
         self.format = "uitars" if "UI-TARS" in model else "elements"
         self.name = f"{model.split('/')[-1]}-{stage}"
         self.log, self.info = WORK / f"{self.name}.jsonl", WORK / f"{self.name}-versions.json"
+        self.large = WORK / f"{self.name}-large-letters.jsonl"
+        self.plain = WORK / f"{self.name}-plain-text.jsonl"
         self.server_log, self.tables = WORK / "server.log", WORK / f"{self.name}-tables.txt"
         self.server: subprocess.Popen | None = None
-        self.facts: dict = {"stage": stage, "model": model, "weights": REVISIONS.get(model), "problems": []}
+        self.facts: dict = {"stage": stage, "model": model, "weights": REVISIONS.get(model), "request_settings": self.extra, "problems": []}
         self.stopped = ""
         self.pid = TEMP / "server.pid"
         WORK.mkdir(parents=True, exist_ok=True)
@@ -193,12 +216,14 @@ class Run:
     def command(self, vllm: Path) -> list[str]:
         rev = REVISIONS.get(self.model)
         return [str(vllm / "bin/vllm"), "serve", self.model, *(["--revision", rev, "--tokenizer-revision", rev] if rev else []),
-                # T4 cards have no bfloat16. The 17.5 GB of weights are split over the two cards.
+                # T4 cards have no bfloat16. The 17 to 19 GB of weights are split over the two cards.
                 "--dtype", "half", "--tensor-parallel-size", "2", "--max-model-len", "16384", "--gpu-memory-utilization", "0.90",
                 "--max-num-seqs", "8", "--limit-mm-per-prompt", '{"image": 3, "video": 0}', "--seed", "0",
                 # vLLM tests its memory with the largest picture that the model allows, 4096 x 4096 pixels, which a T4 cannot
                 # hold. Our screenshots have 786,432 pixels, so this limit changes nothing about what the model sees.
-                "--mm-processor-kwargs", '{"max_pixels": 1048576}']
+                "--mm-processor-kwargs", '{"max_pixels": 1048576}',
+                # keeps the thinking apart from the answer, also when it was cut off
+                *(["--reasoning-parser", "qwen3"] if self.thinks else [])]
 
     @part
     def start(self, wait: float = 900) -> None:
@@ -209,7 +234,7 @@ class Run:
             _end(int(self.pid.read_text()))
         self.step("Getting the installer", sys.executable, "-m", "pip", "install", "-q", "uv")
         installed = None
-        for n, (version, date, extra) in enumerate(SERVERS, 1):
+        for n, (version, date, extra, more) in enumerate(SERVERS, 1):
             if version != installed:
                 shutil.rmtree(home, ignore_errors=True)
                 self.step(f"Making room for vLLM {version}", "uv", "venv", "-q", "--python", "3.12", str(home), env=env)
@@ -217,7 +242,7 @@ class Run:
                 installed = version
                 if n == 1:
                     rev = REVISIONS.get(self.model)
-                    self.step("Downloading the model, about 17 GB", str(home / "bin/hf"), "download", self.model, *(["--revision", rev] if rev else []), env=env)
+                    self.step(f"Downloading the model, about {SIZE_GB.get(self.model, 20)} GB", str(home / "bin/hf"), "download", self.model, *(["--revision", rev] if rev else []), env=env)
             print(f"Starting the model server, try {n} of {len(SERVERS)} (vLLM {version}). This takes several minutes.", flush=True)
             seen, why = self.cards(home)
             if why:
@@ -225,14 +250,14 @@ class Run:
                 print(f"   try {n} did not work. {why}")
                 continue
             with self.server_log.open("a") as f:
-                f.write(f"\n===== try {n}: vLLM {version} {extra}\n")
+                f.write(f"\n===== try {n}: vLLM {version} {extra} {more}\n")
                 f.flush()
                 begin = f.tell()
                 # A session of its own, so that the helper processes on each card end together with the server.
-                self.server = subprocess.Popen(self.command(home), stdout=f, stderr=subprocess.STDOUT, env={**os.environ, **env, **extra}, start_new_session=True)
+                self.server = subprocess.Popen([*self.command(home), *more], stdout=f, stderr=subprocess.STDOUT, env={**os.environ, **env, **extra}, start_new_session=True)
                 self.pid.write_text(str(self.server.pid))
             if self.ready(wait):
-                self.facts |= {"vllm": version, "torch": seen[1], "cuda": seen[2], "transformers": seen[3], "server_settings": extra}
+                self.facts |= {"vllm": version, "torch": seen[1], "cuda": seen[2], "transformers": seen[3], "server_settings": {**extra, "more": more}}
                 print("The model server is ready.")
                 return
             why = "It did not answer in time." if self.server.poll() is None else hint(self.server_log.read_text(errors="replace")[begin:])
@@ -296,12 +321,23 @@ class Run:
 
     def pages(self, args: list[str], out: Path, workers: int, minutes: float = 0) -> None:
         cmd = [sys.executable, "-m", "lis_bench.agent", "run", "--model", self.model, "--format", self.format, "--base-url", f"{SERVER}/v1",
-               "--out", str(out), *args, "--workers", str(workers), "--minutes", str(minutes)]
+               "--out", str(out), *args, "--workers", str(workers), "--minutes", str(minutes), "--extra", json.dumps(self.extra), *(["--max-tokens", "4000"] if self.thinks else [])]
         with subprocess.Popen(cmd, cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as p:
             for line in p.stdout:  # passed on line by line: not every notebook shows what another program prints
                 print(line, end="", flush=True)
         if p.returncode:
             raise Stop("The program that opens the pages stopped with an error. It is shown above.")
+
+    def plain_text(self) -> str:
+        """The reading messages without a page. The table for a reading stage; for the setup stage only whether it works."""
+        from lis_bench.agent import ModelAgent
+        from lis_bench.plain import run, table
+
+        print("Asking the same messages as plain text, without a page ...", flush=True)
+        rows = run(ModelAgent(self.model, f"{SERVER}/v1", "elements", images=0, max_tokens=4000 if self.thinks else 60, extra=self.extra), PLAIN[self.stage], self.plain)
+        clear = sum(r["chosen"] is not None for r in rows)
+        print(f"   {len(rows)} questions, {clear} clear answers")
+        return "" if self.stage == "setup" else table(rows)
 
     def health(self, rows: list[dict], asked: int, seconds: float) -> None:
         """Facts about the machine only: how many pages ran, whether the answers could be read, and the speed.
@@ -335,6 +371,7 @@ class Run:
         t = time.time()
         if self.stage == "setup":
             self.log.unlink(missing_ok=True)
+        plain = self.plain_text() if self.stage in PLAIN else ""
         for args in STAGES[self.stage]:
             self.pages(args, self.log, 8, self.minutes)
         rows = self.rows(self.log)
@@ -347,7 +384,11 @@ class Run:
             print(f"{len(rows)} of {PAGES[self.stage]} pages are done. To finish the rest, run the notebook again with this version as input.")
         from lis_bench.analyze import report
 
-        self.tables.write_text(report(rows), encoding="utf-8")
+        large = ""
+        if self.stage in LARGE:
+            self.pages(LARGE[self.stage], self.large, 8, self.minutes)
+            large = report(self.rows(self.large))
+        self.tables.write_text("\n\n".join(filter(None, (report(rows), large, plain))), encoding="utf-8")
         print(self.tables.read_text(encoding="utf-8"))
 
     # -- 6. the file to send back
@@ -355,7 +396,7 @@ class Run:
         self.info.write_text(json.dumps(self.facts, indent=2, ensure_ascii=False), encoding="utf-8")
         path = WORK / f"send-back-{self.name}.zip"
         with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-            for p in (self.log, self.info, self.server_log, self.tables):
+            for p in (self.log, self.info, self.server_log, self.tables, self.plain, self.large):
                 if p.exists():
                     z.write(p, p.name)
         return path

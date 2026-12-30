@@ -16,7 +16,7 @@ from lis_bench.render import add_filters, select  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 SERVER = """#!{python}
 import http.server, os, subprocess, sys
-if os.environ.get("NCCL_P2P_DISABLE") != "1" and {picky}:
+if os.environ.get("NCCL_P2P_DISABLE") != "1" or ("--enforce-eager" not in sys.argv and {picky}):
     sys.exit("RuntimeError: CUDA out of memory")
 helper = subprocess.Popen(["sleep", "300"])
 open({helper!r}, "w").write(str(helper.pid))
@@ -73,7 +73,7 @@ def test_the_stages_choose_the_pages_they_say():
 
 
 def test_only_checked_languages_run_before_the_other_reviews():
-    for stage in ("setup", "reading", "english-trial"):
+    for stage in ("setup", "reading", "reading-thinking", "english-trial"):
         for args in k.STAGES[stage]:
             assert not {"hi", "hi-Latn", "ar"} & set(args)
 
@@ -83,7 +83,7 @@ def test_the_server_falls_back_and_ends_with_its_helpers(run, tmp_path, monkeypa
     r = run()
     fake_vllm(r, tmp_path, monkeypatch, picky=True)
     r.start(wait=30)
-    assert r.facts["server_settings"] == {"NCCL_P2P_DISABLE": "1"} and len(r.facts["problems"]) == 1
+    assert r.facts["server_settings"] == {"NCCL_P2P_DISABLE": "1", "more": ["--enforce-eager"]} and len(r.facts["problems"]) == 1
     assert "ran out of memory" in r.facts["problems"][0]
     server, helper = r.server.pid, int((tmp_path / "helper").read_text())
     again = run()  # "Run all" a second time in the same session: the old server must make way
@@ -98,11 +98,11 @@ def test_the_server_falls_back_and_ends_with_its_helpers(run, tmp_path, monkeypa
 def test_a_version_that_cannot_use_the_cards_is_passed_over(run, monkeypatch):
     r = run()
     monkeypatch.setattr(r, "step", lambda *a, **kw: None)
-    answers = iter([([], "The graphics driver on this machine is too old for this version."), (["1", "2.10.0", "12.8", "5"], "It sees 1 cards and not 2."), ([], "x")])
+    answers = iter([([], "The graphics driver on this machine is too old for this version."), (["1", "2.10.0", "12.8", "5"], "It sees 1 cards and not 2.")])
     monkeypatch.setattr(r, "cards", lambda home: next(answers))
     monkeypatch.setattr(k.subprocess, "Popen", lambda *a, **kw: pytest.fail("the server must not be started"))
     r.start()
-    assert r.stopped == "The model server did not start." and len(r.facts["problems"]) == 4
+    assert r.stopped == "The model server did not start." and len(r.facts["problems"]) == 3
 
 
 def test_the_reasons_are_told_apart():
@@ -171,3 +171,38 @@ def test_the_notebook_calls_steps_that_exist():
     assert steps == ["machine", "benchmark", "start", "resume", "check", "go", "finish"]
     assert all(callable(getattr(k.Run, s)) for s in steps)
     assert 'STAGE = "setup"' in code
+
+
+def test_the_model_answers_without_hidden_thinking(run, monkeypatch, capsys):
+    sent = []
+
+    class Done:
+        stdout, returncode = [], 0
+        def __init__(self, cmd, **kw): sent.append(cmd)
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+    monkeypatch.setattr(k.subprocess, "Popen", Done)
+    for model, extra in (("Qwen/Qwen3.5-9B", {"chat_template_kwargs": {"enable_thinking": False}}), ("Qwen/Qwen3-VL-8B-Instruct", {})):
+        r = run(model=model)
+        r.pages(["--set", "probes"], k.TEMP / "x.jsonl", 1)
+        assert json.loads(sent[-1][sent[-1].index("--extra") + 1]) == extra == r.facts["request_settings"]
+    assert run().model == "Qwen/Qwen3.5-9B" and set(k.SIZE_GB) == set(k.REVISIONS)
+
+
+def test_plain_text_runs_for_the_languages_of_the_stage(run, monkeypatch, capsys):
+    from lis_bench.agent import ModelAgent
+
+    monkeypatch.setattr(ModelAgent, "answer", lambda self, turns, seed: ("Size guide", {}))
+    assert run("setup").plain_text() == "" and "right" not in capsys.readouterr().out
+    r = run("reading")
+    assert "Banglish" in r.plain_text() and len(r.plain.read_text().splitlines()) == 108
+    for stage, langs in k.PLAIN.items():
+        assert set(langs) <= {a for args in k.STAGES[stage] for a in args}
+
+
+def test_the_thinking_stage_lets_the_model_think_and_keeps_it_apart(run, tmp_path):
+    r = run("reading-thinking")
+    assert r.extra == {"chat_template_kwargs": {"enable_thinking": True}} and "--reasoning-parser" in r.command(tmp_path)
+    assert "--reasoning-parser" not in run("reading").command(tmp_path) and r.log != run("reading").log
+    with pytest.raises(k.Stop, match="cannot be told to think"):
+        run("reading-thinking", model="Qwen/Qwen3-VL-8B-Instruct")

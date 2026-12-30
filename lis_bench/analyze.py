@@ -182,9 +182,9 @@ def report(rows: list[dict]) -> str:
     out: list[str] = []
     groups: dict = defaultdict(list)
     for r in rows:
-        groups[r["model"], r["format"], r["guard"], r["prompt_id"]].append(r)
-    for (model, fmt, guard, _), rs in sorted(groups.items()):
-        out += [f"== {model} ({fmt}{', with the guard' if guard else ''}), {len(rs)} episodes"]
+        groups[r["model"], r["format"], r["guard"], r["prompt_id"], r.get("text_scale", 1)].append(r)
+    for (model, fmt, guard, _, scale), rs in sorted(groups.items()):
+        out += [f"== {model} ({fmt}{', with the guard' if guard else ''}{f', letters {scale:g} times as large' if scale != 1 else ''}), {len(rs)} episodes"]
         if len({r["prompt_id"] for r in rows if r["model"] == model and r["format"] == fmt}) > 1:
             out += ["  NOTE: this log mixes prompt versions; each is shown on its own"]
         unreadable = np.mean([r["end"] == "unreadable" for r in rs])
