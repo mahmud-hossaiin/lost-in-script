@@ -67,13 +67,14 @@ def test_the_stages_choose_the_pages_they_say():
             ap = argparse.ArgumentParser()
             add_filters(ap)
             ap.add_argument("--sample", type=int, default=0)
+            ap.add_argument("--sharp", type=float, default=1)
             a = ap.parse_args(args)
             n += min(a.sample or 10**9, len(select(a)))
         assert n == k.PAGES[stage], stage
 
 
 def test_only_checked_languages_run_before_the_other_reviews():
-    for stage in ("setup", "reading", "reading-thinking", "english-trial"):
+    for stage in ("setup", "reading", "reading-thinking", "reading-sharp", "english-trial"):
         for args in k.STAGES[stage]:
             assert not {"hi", "hi-Latn", "ar"} & set(args)
 
@@ -200,9 +201,15 @@ def test_plain_text_runs_for_the_languages_of_the_stage(run, monkeypatch, capsys
         assert set(langs) <= {a for args in k.STAGES[stage] for a in args}
 
 
-def test_the_thinking_stage_lets_the_model_think_and_keeps_it_apart(run, tmp_path):
+def test_the_special_reading_stages_change_one_thing_and_are_kept_apart(run, tmp_path):
     r = run("reading-thinking")
     assert r.extra == {"chat_template_kwargs": {"enable_thinking": True}} and "--reasoning-parser" in r.command(tmp_path)
     assert "--reasoning-parser" not in run("reading").command(tmp_path) and r.log != run("reading").log
     with pytest.raises(k.Stop, match="cannot be told to think"):
         run("reading-thinking", model="Qwen/Qwen3-VL-8B-Instruct")
+    r = run("reading-sharp")  # every pixel of the sharper screenshots reaches the model
+    limit = lambda x: json.loads(x.command(tmp_path)[x.command(tmp_path).index("--mm-processor-kwargs") + 1])["max_pixels"]  # noqa: E731
+    assert limit(r) == 2048 * 1536 and limit(run("reading")) == 1048576
+    assert len(r.servers) == 3 and len(run("reading").servers) == 2 and r.log != run("reading").log
+    with pytest.raises(k.Stop, match="UI-TARS"):
+        run("reading-sharp", model="ByteDance-Seed/UI-TARS-1.5-7B")

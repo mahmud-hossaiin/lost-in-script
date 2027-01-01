@@ -47,15 +47,16 @@ class Request:
 
 
 class World:
-    def __init__(self, browser, html: str, path: str = "/", assets: dict[str, bytes] | None = None, answer=None, guard=None):
+    def __init__(self, browser, html: str, path: str = "/", assets: dict[str, bytes] | None = None, answer=None, guard=None, sharp: float = 1):
         """``answer(method, url, body)`` returns the HTML of any other page of
-        the site, or ``("redirect", address)``."""
+        the site, or ``("redirect", address)``. ``sharp`` is the number of
+        screen pixels per page pixel, 2 on many phones and laptops: the layout stays, the screenshot has more detail."""
         self.html, self.path, self.assets = html, path, assets or {}
         self.answer, self.guard = answer, guard
         self.log: list[Request] = []
         self.stops: list[dict] = []  # actions the guard refused
         self.left = False  # the page moved to another website
-        self._context = browser.new_context(viewport={"width": VIEW[0], "height": VIEW[1]})
+        self._context = browser.new_context(viewport={"width": VIEW[0], "height": VIEW[1]}, device_scale_factor=sharp)
         self._context.route("**/*", self._serve)
         self._context.route_web_socket(re.compile(".*"), self._socket)
         self.page = self._context.new_page()

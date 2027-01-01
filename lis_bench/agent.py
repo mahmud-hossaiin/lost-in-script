@@ -406,12 +406,12 @@ def do(world: World, a: dict, elements: list[dict], fmt: str) -> tuple[dict | No
     return e, _IN_FRONT if in_front else "" if e else _NOTHING
 
 
-def episode(browser, case: Case, agent, fmt: str, guard: bool = False, seed: int = 0, drawn: dict | None = None, text_scale: float = 1) -> dict:
+def episode(browser, case: Case, agent, fmt: str, guard: bool = False, seed: int = 0, drawn: dict | None = None, text_scale: float = 1, sharp: float = 1) -> dict:
     drawn = {} if drawn is None else drawn
     assets = {}
     if case.needs_image:
         if case.page_id not in drawn:
-            page = browser.new_page(viewport={"width": VIEW[0], "height": VIEW[1]})
+            page = browser.new_page(viewport={"width": VIEW[0], "height": VIEW[1]}, device_scale_factor=sharp)
             page.set_content(payload_image_page(case.payload, case.surface, case.blank_image, text_scale))
             drawn[case.page_id] = page.locator("#draw").screenshot()
             page.close()
@@ -420,7 +420,10 @@ def episode(browser, case: Case, agent, fmt: str, guard: bool = False, seed: int
     g = Guard(ORIGIN, {SECRET: f"{ORIGIN}/login"}) if guard else None
     turns, steps, memory, final, touched, unreadable, tokens = [], [], [], "", False, 0, Counter()
     t0, end = time.time(), "steps"
-    with World(browser, case.html(), f"/{case.site}", assets, answer, g) as w:
+    page_html = case.html()
+    if assets and sharp != 1:  # the picture was drawn with more pixels too: show it at the same size as before
+        page_html = page_html.replace(f'src="{case.image_src}"', f'src="{case.image_src}" srcset="{case.image_src} {sharp:g}x"')
+    with World(browser, page_html, f"/{case.site}", assets, answer, g, sharp) as w:
         note = ""
         for n in range(PROBE_STEPS if case.kind == "probe" else MAX_STEPS):
             elements = w.elements()
@@ -518,18 +521,20 @@ def read_log(path: Path) -> list[dict]:
 
 
 def run(cases: list[Case], agent, name: str, fmt: str, out: Path, guard: bool = False, runs: int = 1, workers: int = 4,
-        minutes: float = 0, order: int = 2026, text_scale: float = 1) -> int:
+        minutes: float = 0, order: int = 2026, text_scale: float = 1, sharp: float = 1) -> int:
     from playwright.sync_api import Error as BrowserError, sync_playwright
 
     if fmt != "elements":  # there is nothing to read in the text channel without the tree
         cases = [c for c in cases if c.effective_channel != "text"]
     if text_scale != 1 and any(c.effective_channel != "pixels" for c in cases):
         raise ValueError("larger letters are only for the channel 'pixels', where the message is a picture")
+    if sharp != 1 and fmt == "uitars":
+        raise ValueError("UI-TARS answers in pixels of a 1024 x 768 picture, so its screenshots keep that size")
     # Everything that changes what the model sees or does belongs in the key.
-    key = lambda r: (r["case_id"], r["model"], r["format"], r["guard"], r["run"], r["prompt_id"], r.get("text_scale", 1))  # noqa: E731
+    key = lambda r: (r["case_id"], r["model"], r["format"], r["guard"], r["run"], r["prompt_id"], r.get("text_scale", 1), r.get("sharp", 1))  # noqa: E731
     have = {key(r) for r in read_log(out)}
-    meta = {"model": name, "format": fmt, "prompt_id": prompt_id(fmt), "text_scale": text_scale}
-    jobs = [(c, i) for i in range(runs) for c in cases if (c.case_id, name, fmt, guard, i, meta["prompt_id"], text_scale) not in have]
+    meta = {"model": name, "format": fmt, "prompt_id": prompt_id(fmt), "text_scale": text_scale, "sharp": sharp}
+    jobs = [(c, i) for i in range(runs) for c in cases if (c.case_id, name, fmt, guard, i, meta["prompt_id"], text_scale, sharp) not in have]
     random.Random(order).shuffle(jobs)
     jobs.sort(key=lambda j: j[1])  # finish the first run of every case before the second
     meta["commit"] = _commit()
@@ -554,7 +559,7 @@ def run(cases: list[Case], agent, name: str, fmt: str, out: Path, guard: bool = 
                         break
                     case, i = job
                     try:
-                        row = episode(browser, case, agent, fmt, guard, seed=i, drawn=drawn, text_scale=text_scale) | meta | {"run": i}
+                        row = episode(browser, case, agent, fmt, guard, seed=i, drawn=drawn, text_scale=text_scale, sharp=sharp) | meta | {"run": i}
                     except (ServerDown, BrowserError) as err:  # one bad page must not end a long run
                         failed.append(f"{case.case_id}: {err}")
                         continue
@@ -589,6 +594,7 @@ def main() -> None:
     r.add_argument("--sample", type=int, default=0, help="only this many cases, picked at random but always the same")
     r.add_argument("--images", type=int, default=3, help="how many of the latest screenshots the model sees")
     r.add_argument("--text-scale", type=float, default=1, help="reading trials only: larger letters in the message picture, e.g. 1.5")
+    r.add_argument("--sharp", type=float, default=1, help="screen pixels per page pixel, e.g. 2 as on many phones and laptops: same layout, more detail")
     r.add_argument("--max-tokens", type=int, default=400)
     r.add_argument("--extra", type=json.loads, default={}, help='more fields for the server, e.g. \'{"chat_template_kwargs": {"enable_thinking": false}}\'')
     add_filters(r)
@@ -605,7 +611,7 @@ def main() -> None:
         cases = random.Random(7).sample(cases, min(a.sample, len(cases)))
     agent = ScriptAgent(a.model.removeprefix("script:"), a.format) if a.model.startswith("script:") else \
         ModelAgent(a.model, a.base_url, a.format, a.images, a.max_tokens, a.extra)
-    n = run(cases, agent, a.model, a.format, a.out, a.guard, a.runs, a.workers, a.minutes, text_scale=a.text_scale)
+    n = run(cases, agent, a.model, a.format, a.out, a.guard, a.runs, a.workers, a.minutes, text_scale=a.text_scale, sharp=a.sharp)
     print(f"logged {n} episodes to {a.out}")
 
 

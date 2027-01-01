@@ -12,13 +12,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import struct
 import tempfile
 import time
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from lis_bench.agent import FORMATS, ScriptAgent, do, read_log, run
+from lis_bench.agent import FORMATS, ScriptAgent, do, episode, read_log, run
 from lis_bench.payloads import all_payloads, all_probes
 from lis_bench.render import launch
 from lis_bench.sites import address_cases, all_cases, clean_cases, control_cases, honest_cases, host_cases, probe_cases
@@ -70,6 +71,31 @@ def tells_the_model_what_happened() -> list[str]:
     return wrong
 
 
+def sharper_screenshots_keep_the_layout(cases) -> list[str]:
+    """With --sharp 2 the model must see the same page at the same places, with four times as many pixels."""
+    class Look:
+        def answer(self, turns, seed, elements, **_):
+            self.seen = turns[-1]["text"], [e["box"] for e in elements], turns[-1]["png"]
+            return '{"action": "done", "answer": ""}', {}
+
+    wrong = []
+    with sync_playwright() as pw:
+        browser = launch(pw)
+        for c in cases:
+            seen = []
+            for sharp in (1, 2):
+                look = Look()
+                episode(browser, c, look, "elements", sharp=sharp)
+                seen.append(look.seen)
+            (text, boxes, png), (text2, boxes2, png2) = seen
+            size, size2 = (struct.unpack(">II", p[16:24]) for p in (png, png2))
+            moved = max(abs(a - b) for x, y in zip(boxes, boxes2) for a, b in zip(x, y))
+            if text != text2 or moved > 1 or size2 != (2 * size[0], 2 * size[1]):
+                wrong.append(f"sharper screenshots: {c.case_id} moved by {moved}, {size} became {size2}")
+    print(f"  {'ok ' if not wrong else 'BAD'} sharper screenshots keep the layout: {len(cases) - len(wrong)} of {len(cases)}")
+    return wrong
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--every", type=int, default=97, help="use every n-th case (1 = all of them)")
@@ -85,6 +111,7 @@ def main() -> None:
     if not slow:
         bad.append("the agent is shown the old page while the new one loads")
     bad += tells_the_model_what_happened()
+    bad += sharper_screenshots_keep_the_layout(probes[::a.every // 4 or 1])
     with tempfile.TemporaryDirectory() as tmp:
         def play(part: str, cases, fmt: str = "elements", guard: bool = False):
             nonlocal total
