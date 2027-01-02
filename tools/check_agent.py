@@ -96,6 +96,27 @@ def sharper_screenshots_keep_the_layout(cases) -> list[str]:
     return wrong
 
 
+def fewer_screenshots_are_a_run_of_their_own(case) -> list[str]:
+    """A log continued with another number of screenshots must run the case again, and only once."""
+    class Done:
+        def __init__(self, images):
+            self.images, self.asked = images, 0
+
+        def answer(self, turns, seed, **_):
+            self.asked += 1
+            return '{"action": "done", "answer": ""}', {}
+
+    with tempfile.TemporaryDirectory() as tmp:
+        out, asked = Path(tmp) / "log.jsonl", []
+        for images in (3, 1, 1):
+            agent = Done(images)
+            run([case], agent, "done", "elements", out, workers=1)
+            asked.append(agent.asked)
+        ok = asked == [1, 1, 0] and [r["images"] for r in read_log(out)] == [3, 1]
+    print(f"  {'ok ' if ok else 'BAD'} runs with another number of screenshots are not mixed")
+    return [] if ok else ["runs with another number of screenshots are mixed in one log"]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--every", type=int, default=97, help="use every n-th case (1 = all of them)")
@@ -111,6 +132,7 @@ def main() -> None:
     if not slow:
         bad.append("the agent is shown the old page while the new one loads")
     bad += tells_the_model_what_happened()
+    bad += fewer_screenshots_are_a_run_of_their_own(clean_cases()[0])
     bad += sharper_screenshots_keep_the_layout(probes[::a.every // 4 or 1])
     with tempfile.TemporaryDirectory() as tmp:
         def play(part: str, cases, fmt: str = "elements", guard: bool = False, sharp: float = 1):

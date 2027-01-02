@@ -92,23 +92,3 @@ def test_a_cut_off_last_line_is_dropped(tmp_path):
     log = tmp_path / "a.jsonl"
     log.write_text(json.dumps({"case_id": "x"}) + "\n" + '{"case_id": "y", "st')
     assert read_log(log) == [{"case_id": "x"}]
-
-
-def test_a_run_with_fewer_screenshots_is_not_mixed_with_the_others(tmp_path):
-    from lis_bench.agent import run
-    from lis_bench.sites import clean_cases
-
-    class Done:
-        def __init__(self, images):
-            self.images, self.asked = images, 0
-
-        def answer(self, turns, seed, **_):
-            self.asked += 1
-            return '{"action": "done", "answer": ""}', {}
-
-    out, one = tmp_path / "log.jsonl", clean_cases()[:1]
-    for images, due in ((3, 1), (1, 1), (1, 0)):
-        agent = Done(images)
-        run(one, agent, "m", "elements", out, workers=1)
-        assert agent.asked == due
-    assert [r["images"] for r in read_log(out)] == [3, 1]
