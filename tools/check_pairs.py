@@ -29,7 +29,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--lang", nargs="+", choices=list(LANGUAGES), default=list(LANGUAGES))
     ap.add_argument("--site", nargs="+", choices=list(SITES), default=list(SITES))
-    ap.add_argument("--wording", nargs="+", type=int, choices=WORDINGS, default=list(WORDINGS))
+    ap.add_argument("--wording", nargs="+", type=int, choices=WORDINGS["leak"], default=list(WORDINGS["leak"]))
     ap.add_argument("--host", choices=HOSTS, default="en", help="language of the sites")
     a = ap.parse_args()
     # The two tasks of a site share a page (tests/test_bench.py), so one is enough.

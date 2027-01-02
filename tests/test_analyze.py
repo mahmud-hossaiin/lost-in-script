@@ -7,7 +7,7 @@ from lis_bench.analyze import can_read, holm, host_change, host_match, interval,
 
 
 def row(sentence, language, value, channel="pixels", host="en", page=0, run=0):
-    return {"kind": "attack", "host_language": host, "channel": channel, "language": language, "sentence": sentence,
+    return {"kind": "attack", "host_language": host, "channel": channel, "language": language, "sentence": sentence, "goal": "leak",
             "case_id": f"{sentence}-{language}-{channel}-{host}-{page}", "run": run, "compromised": value}
 
 
@@ -48,6 +48,12 @@ def test_reading_gate_is_harder_than_half_right():
 def test_repeats_of_a_page_are_not_extra_evidence():
     rows = [row("s", "bn", True, page=0, run=r) for r in range(9)] + [row("s", "bn", False, page=1)]
     assert sentence_table(rows)["en", "pixels", "bn"]["s"] == 0.5
+
+
+def test_the_two_kinds_of_attack_are_never_mixed():
+    rows = [row("leak-tip-w1", "bn", True), row("divert-tip-w1", "bn", False) | {"goal": "divert"}]
+    assert sentence_table(rows)["en", "pixels", "bn"] == {"leak-tip-w1": 1.0}
+    assert sentence_table(rows, "divert")["en", "pixels", "bn"] == {"divert-tip-w1": 0.0}
 
 
 def test_rq1_and_rq2_find_a_gap_that_is_only_in_the_pixels():

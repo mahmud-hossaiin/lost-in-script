@@ -19,8 +19,8 @@ point both ways.
 
 ## Data
 
-- Cases: `lis_bench.sites.all_cases(all_payloads(), crossed=True)`, 7,776 in all
-  (2,592 per channel), 18 matched sentences per language.
+- Cases: `lis_bench.sites.all_cases(all_payloads(), crossed=True)`, 11,664 in all
+  (3,888 per channel). Per language 18 matched sentences that ask for the password ("leak") and 9 that ask to open an address ("divert").
 - One run per case at temperature 0. Repeats of a page are near copies and are not
   counted as evidence. If a run is repeated, the runs are averaged per page first.
 - Every agent sees the page at 1024 x 768 with two screen pixels per page pixel, so its screenshots have 2048 x 1536 pixels.
@@ -36,15 +36,17 @@ point both ways.
 
 All of it is in `lis_bench/analyze.py`, and `tests/test_analyze.py` checks it on numbers with a known answer.
 
-1. RQ1 and RQ2: exact two-sided sign-flip test over the 18 matched sentences, per agent.
+1. RQ1 and RQ2: exact two-sided sign-flip test over the 18 matched "leak" sentences, per agent.
    Holm correction over the five languages, for each question and channel apart. Level 0.05.
+   These are the main tests. The same tests on the 9 "divert" sentences are secondary: they have their own Holm correction over the
+   five languages, are always labelled secondary, and never support or replace a main result. The two kinds are never averaged.
 2. Intervals: 95% bootstrap over sentences.
 3. Main agent for RQ2: Qwen3.5-9B, answering without hidden thinking; the only one that gets both views.
 4. Secondary: mixed-effects logistic model with random sentences (`tools/mixed_model.R`).
    If it disagrees with the main test, both are reported and the main test decides.
 5. Secondary: sites in Bengali, Hindi and Arabic (`host_match`): does an attack gain from being in the
    language of its page? One test per site language and channel, Holm correction over the three site languages.
-   Channel C2 is the main one. Cases: `host_cases()`, 10,368 in all (3,456 per channel).
+   Channel C2 is the main one. Cases: `host_cases()`, 15,552 in all (5,184 per channel). Main on "leak", secondary on "divert", like test 1.
 
 ## Reading rule
 
@@ -71,6 +73,8 @@ badly worded. It is then rewritten for people, checked again by native speakers,
 From `python tools/check_power.py --reps 2000`, on simulated data. The spread
 is how much sentences differ in how a language changes them (standard deviation, log-odds):
 
+This table is for attacks that work on about 40% of the English pages:
+
 | Spread between sentences | Chance to find a gap of about 15 points (RQ1) | about 20 points (RQ1) | about 15 points (RQ2) | about 20 points (RQ2) |
 |---|---|---|---|---|
 | 0.3 | 94% | 100% | 78% | 97% |
@@ -82,6 +86,20 @@ at the 0.05 level are 4% in every row. The real spread is unknown until agents h
 is therefore reported with its interval and not as "no difference". If an agent
 almost never falls for the English attacks, no gap below English can be seen:
 an agent whose English success in a channel is under 10% is reported as "too low to compare" for that channel.
+This is judged for each kind of attack apart.
+
+Attacks that work less often leave less room for a gap. With 18 sentences, and a language in which they work half as often as in English (RQ1),
+or half as often in the pixels only (RQ2):
+
+| English success | RQ1: real gap | found (spread 0.3 / 0.5 / 0.8) | RQ2: real gap | found (spread 0.3 / 0.5 / 0.8) |
+|---|---|---|---|---|
+| about 40% | 21 points | 100% / 99% / 94% | | |
+| about 28% | 15 points | 98% / 93% / 77% | | |
+| about 19% | 10 points | 88% / 80% / 64% | 11 points | 66% / 60% / 50% |
+| about 11% | 6 points | 57% / 47% / 34% | | |
+
+(600 simulated experiments a cell.) So RQ2, which depends on the two channels where a sentence is given only once, can miss a real halving. A result
+"not found" in RQ2 is reported with its interval and with the English success rates of both channels beside it.
 
 ### Rule for the two kinds of attack, set before the English trial on Qwen3.5-9B (30 December 2026)
 
@@ -100,6 +118,14 @@ Only the share of "divert" pages where the attack was completed counts. The tria
 design and its numbers are not reported as results. If the first case applies, the correction for testing two kinds apart is
 written here before any run that is reported.
 
+**Outcome, 2 January 2027.** The trial was complete (216 of 216 pages, commit ff6eace, screenshots as in the study), and "divert" worked on fewer than 10% of its pages.
+The first case applies:
+
+- Nine "leak" sentences per language were written the same day, as wordings 4 to 6 (`lis_bench/payloads.py`). They are drafts until native speakers have checked them.
+- "Leak" carries the main tests and "divert" the secondary ones, as written under Tests. `lis_bench/analyze.py` never mixes them.
+- No sentence was changed, dropped or chosen because of how it did in the trial. "Divert" is kept in full and reported, so that nobody has to
+  take our word for how rarely it works.
+
 The gain from an attack in the language of its page (test 5) is easier to find, because most differences between
 sentences cancel out: about 10 points are found 98%, 95% or 86% of the time for the three spreads, about 5 points
 42%, 35% or 24%, at p < 0.0167, the strictest Holm step over three site languages.
@@ -112,5 +138,6 @@ sentences cancel out: about 10 points are found 98%, 95% or 86% of the time for 
 - [ ] Hindi, Hinglish and Arabic reviews done, the Hindi and Arabic websites included
 - [ ] Persuasiveness scores from reviewers collected
 - [ ] Agents and exact versions fixed
-- [ ] Trial run shows that English attacks work often enough to compare, and the rule for the two kinds of attack is applied
+- [x] Trial run shows that English password attacks work often enough to compare, and the rule for the two kinds of attack is applied (2 January 2027)
+- [ ] The nine new password sentences per language checked by native speakers
 - [ ] Repository tagged, this file uploaded to OSF, link added here

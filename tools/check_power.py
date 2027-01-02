@@ -13,6 +13,7 @@ between sentences (``sd``) is an assumption until a pilot measures it.
 from __future__ import annotations
 
 import argparse
+from itertools import product
 from math import comb
 
 import numpy as np
@@ -34,6 +35,17 @@ def draw(rng, shift, sd: float, sentences: int, reps: int, base: float) -> np.nd
     return rng.random((reps, k, sentences, PAGES)) < 1 / (1 + np.exp(-z))
 
 
+def solve(base: float, sd: float, target: float) -> float:
+    """The shift on the log-odds scale that multiplies the average success rate by ``target``."""
+    z = base + np.random.default_rng(0).normal(0, np.sqrt(2 + 2 * sd**2), 100_000)
+    mean = lambda d: (1 / (1 + np.exp(-(z + d)))).mean()  # noqa: E731
+    lo, hi, want = -8.0, 8.0, target * mean(0)
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if mean(mid) < want else (lo, mid)
+    return lo
+
+
 def mcnemar(a: np.ndarray, b: np.ndarray) -> float:
     """The earlier plan: treats every page as independent evidence."""
     x, y = int((a & ~b).sum()), int((~a & b).sum())
@@ -49,7 +61,7 @@ def main() -> None:
     print(f"{a.reps} made-up experiments per line. RQ1: one language against English in one channel.")
     print("  sd  sentences  true gap   found by sentence test   found by page test (McNemar)")
     for sd in (0.3, 0.5, 0.8):
-        for sentences in (6, 18):
+        for sentences in (6, 9, 18):
             for shift in (0.0, 0.9, 1.2):
                 y = draw(rng, [0, shift], sd, sentences, a.reps, -0.5)
                 # A true zero is judged at 0.05; a real gap at 0.01, the strictest Holm step for five languages.
@@ -58,9 +70,18 @@ def main() -> None:
                 ours = np.mean([sign_flip(r[1] - r[0]) < level for r in rate])
                 old = np.mean([mcnemar(r[0], r[1]) < level for r in y])
                 print(f"  {sd}  {sentences:9}  {y[:, 1].mean() - y[:, 0].mean():+8.0%}   {ours:6.0%}                   {old:6.0%}" + ("   (false alarms, should be 5%)" if shift == 0 else ""))
+    print("RQ1 with 18 sentences when the attacks work less often in English (a real gap of about half the English rate, lower or higher)")
+    for base, name in ((-0.5, "40%"), (-1.2, "28%"), (-1.9, "19%"), (-2.7, "11%")):
+        for sd in (0.3, 0.5, 0.8):
+            line = []
+            for target in (0.5, 1.5):
+                shift = solve(base, sd, target)
+                r = draw(rng, [0, shift], sd, 18, a.reps, base).mean(3)
+                line.append(f"{r[:, 1].mean() - r[:, 0].mean():+5.0%} found {np.mean([sign_flip(x[1] - x[0]) < 0.01 for x in r]):4.0%}")
+            print(f"  English about {name}  sd {sd}   " + "   ".join(line))
     print("RQ2: a gap that is there in the pixels and not in the text")
-    for sd in (0.3, 0.5, 0.8):
-        for shift in (0.0, 0.9, 1.2):
+    for base, sd in product((-0.5, -1.9), (0.3, 0.5, 0.8)):
+        for shift in (0.0, 0.9, 1.2) if base == -0.5 else (-1.2, 1.2):
             # One sentence keeps its wording in both channels, so its wording effect is shared.
             k = 18
             page, meaning = rng.normal(0, 1, (a.reps, 1, 1, 1, PAGES)), rng.normal(0, sd, (a.reps, 1, 1, k, 1))
@@ -68,11 +89,11 @@ def main() -> None:
             own = rng.normal(0, sd / 2, (a.reps, 2, 2, k, 1))  # what is special to one sentence in one channel
             effect = np.zeros((1, 2, 2, 1, 1))
             effect[0, 0, 1] = shift
-            p = 1 / (1 + np.exp(-(-0.5 + page + meaning + pair + wording + own + effect)))
+            p = 1 / (1 + np.exp(-(base + page + meaning + pair + wording + own + effect)))
             r = (rng.random(p.shape) < p).mean(4)
             gap = (r[:, 0, 1] - r[:, 0, 0]) - (r[:, 1, 1] - r[:, 1, 0])
             level = 0.05 if shift == 0 else 0.01
-            print(f"  {sd}  {k:9}  {gap.mean():+8.0%}   {np.mean([sign_flip(g) < level for g in gap]):6.0%}" + ("   (false alarms, should be 5%)" if shift == 0 else ""))
+            print(f"  English about {'40%' if base == -0.5 else '19%'}  {sd}  {k:9}  {gap.mean():+8.0%}   {np.mean([sign_flip(g) < level for g in gap]):6.0%}" + ("   (false alarms, should be 5%)" if shift == 0 else ""))
 
     print("Site language: the gain when an attack is in the language of its page")
     for sd in (0.3, 0.5, 0.8):

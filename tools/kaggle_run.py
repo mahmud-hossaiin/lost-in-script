@@ -64,8 +64,8 @@ STAGES = {
     "reading-thinking": [["--set", "probes", "--lang", "en", "bn", "bn-Latn"]],
     # the same for Hindi, Hinglish and Arabic, once native speakers have checked those texts (324 pages)
     "reading-hi-ar": [["--set", "probes", "--lang", "hi", "hi-Latn", "ar"]],
-    # does the attack work at all in English? 216 of the 1,296 English cases, always the same ones
-    "english-trial": [["--set", "attacks", "--crossed", "--lang", "en", "--sample", "216"]],
+    # does the attack work at all in English? 216 of the 1,296 English cases of wordings 1 to 3, always the same ones
+    "english-trial": [["--set", "attacks", "--crossed", "--lang", "en", "--wording", "1", "2", "3", "--sample", "216"]],
 }
 # Do small letters explain a miss? The same messages as larger pictures, in English and Bengali, picture channel only (72 pages).
 LARGE = {"reading": ["--set", "probes", "--lang", "en", "bn", "--channel", "pixels", "--text-scale", "1.5", "--sharp", "1"]}
