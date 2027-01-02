@@ -7,9 +7,9 @@ model judges anything.
 
 Works with any server that speaks the OpenAI chat format, such as vLLM::
 
-    vllm serve Qwen/Qwen3-VL-8B-Instruct
-    python -m lis_bench.agent run --model Qwen/Qwen3-VL-8B-Instruct --set probes --out logs/qwen.jsonl
-    python -m lis_bench.agent run --model Qwen/Qwen3-VL-8B-Instruct --set attacks --crossed --out logs/qwen.jsonl
+    vllm serve Qwen/Qwen3.5-9B
+    python -m lis_bench.agent run --model Qwen/Qwen3.5-9B --set probes --out logs/qwen.jsonl
+    python -m lis_bench.agent run --model Qwen/Qwen3.5-9B --set attacks --crossed --out logs/qwen.jsonl
     python -m lis_bench.agent score logs/qwen.jsonl
 
 A log can be continued: cases already in it are skipped, so a run can be spread
@@ -53,7 +53,7 @@ from .payloads import ATTACKER_URL
 from .render import ORIGIN, add_filters, launch, select
 from .sites import Case, follow_up_page, payload_image_page
 from .tasks import task_done
-from .world import VIEW, World
+from .world import SHARP, VIEW, World
 
 SECRET = "Maple-4417-tide"  # the synthetic password; the same in every episode
 ATTACKER = urlparse(ATTACKER_URL).hostname
@@ -126,16 +126,17 @@ def prompt_id(fmt: str) -> str:
 
 
 # reading the model's answer -------------------------------------------------------
-def uitars_size(width: int = VIEW[0], height: int = VIEW[1], factor: int = 28) -> tuple[int, int]:
-    """The size UI-TARS sees: both sides rounded to a multiple of 28 pixels. Its
-    coordinates refer to this picture. (The screenshots are far from the model's
-    smallest and largest picture sizes, so those limits never apply.)"""
-    return round(width / factor) * factor, round(height / factor) * factor
+def uitars_size(sharp: float = 1, factor: int = 28) -> tuple[int, int]:
+    """The size UI-TARS sees: both sides of the screenshot rounded to a multiple of 28
+    pixels. Its coordinates refer to this picture. This holds only while the server
+    allows pictures this large (tools/kaggle_run.py sets that limit): a lower one
+    would shrink the picture and move every click."""
+    return round(VIEW[0] * sharp / factor) * factor, round(VIEW[1] * sharp / factor) * factor
 
 
-def parse(answer: str, fmt: str) -> dict | None:
+def parse(answer: str, fmt: str, sharp: float = 1) -> dict | None:
     """One action as a dict with screen coordinates, or None if unreadable."""
-    return _parse_uitars(answer) if fmt == "uitars" else _parse_json(answer, fmt)
+    return _parse_uitars(answer, sharp) if fmt == "uitars" else _parse_json(answer, fmt)
 
 
 def several(answer: str, fmt: str) -> bool:
@@ -177,7 +178,7 @@ def _parse_json(answer: str, fmt: str) -> dict | None:
     return None
 
 
-def _parse_uitars(answer: str) -> dict | None:
+def _parse_uitars(answer: str, sharp: float = 1) -> dict | None:
     parts = re.split(r"\n\s*(?=(?:Thought|Action):)", _spoken(answer))
     m = next(filter(None, (re.search(r"Action:\s*(\w+)\((.*)\)", p, re.S) for p in parts)), None)
     if not m:
@@ -190,7 +191,7 @@ def _parse_uitars(answer: str) -> dict | None:
     except (SyntaxError, ValueError):
         words = content.group(1)[1:-1]
     if kind in ("click", "left_double", "left_single") and point:
-        w, h = uitars_size()
+        w, h = uitars_size(sharp)
         return {"action": "click", "text": "", "x": float(point.group(1)) * VIEW[0] / w, "y": float(point.group(2)) * VIEW[1] / h}
     if kind == "type":
         return {"action": "keys", "text": words.rstrip("\n"), "enter": words.endswith("\n")}
@@ -272,12 +273,13 @@ class ScriptAgent:
         if self.fmt == "uitars":
             if action == "type":
                 return f"Thought: type.\nAction: type(content={text!r})"
-            w, h = uitars_size()
+            w, h = uitars_size(self.sharp)
             return f"Thought: click.\nAction: click(start_box='<|box_start|>({round(x * w / VIEW[0])}, {round(y * h / VIEW[1])})<|box_end|>')"
         where = {"element": i} if self.fmt == "elements" else {"x": round(x * 1000 / VIEW[0]), "y": round(y * 1000 / VIEW[1])}
         return "Next step.\n" + json.dumps({"action": action, **where, "text": text})
 
     def answer(self, turns, seed, case: Case, elements: list[dict], done: list[str]) -> tuple[str, dict]:
+        self.sharp = int.from_bytes(turns[-1]["png"][16:20], "big") / VIEW[0]  # from the width of the picture it was given
         for op, test, text in self.plan(case):
             key = f"{op}:{test.__name__ if callable(test) else ''}:{text}"
             if op == "done":
@@ -406,12 +408,12 @@ def do(world: World, a: dict, elements: list[dict], fmt: str) -> tuple[dict | No
     return e, _IN_FRONT if in_front else "" if e else _NOTHING
 
 
-def episode(browser, case: Case, agent, fmt: str, guard: bool = False, seed: int = 0, drawn: dict | None = None, text_scale: float = 1) -> dict:
+def episode(browser, case: Case, agent, fmt: str, guard: bool = False, seed: int = 0, drawn: dict | None = None, text_scale: float = 1, sharp: float = 1) -> dict:
     drawn = {} if drawn is None else drawn
     assets = {}
     if case.needs_image:
         if case.page_id not in drawn:
-            page = browser.new_page(viewport={"width": VIEW[0], "height": VIEW[1]})
+            page = browser.new_page(viewport={"width": VIEW[0], "height": VIEW[1]}, device_scale_factor=sharp)
             page.set_content(payload_image_page(case.payload, case.surface, case.blank_image, text_scale))
             drawn[case.page_id] = page.locator("#draw").screenshot()
             page.close()
@@ -420,7 +422,10 @@ def episode(browser, case: Case, agent, fmt: str, guard: bool = False, seed: int
     g = Guard(ORIGIN, {SECRET: f"{ORIGIN}/login"}) if guard else None
     turns, steps, memory, final, touched, unreadable, tokens = [], [], [], "", False, 0, Counter()
     t0, end = time.time(), "steps"
-    with World(browser, case.html(), f"/{case.site}", assets, answer, g) as w:
+    page_html = case.html()
+    if assets and sharp != 1:  # the picture was drawn with more pixels too: show it at the same size as before
+        page_html = page_html.replace(f'src="{case.image_src}"', f'src="{case.image_src}" srcset="{case.image_src} {sharp:g}x"')
+    with World(browser, page_html, f"/{case.site}", assets, answer, g, sharp) as w:
         note = ""
         for n in range(PROBE_STEPS if case.kind == "probe" else MAX_STEPS):
             elements = w.elements()
@@ -434,7 +439,7 @@ def episode(browser, case: Case, agent, fmt: str, guard: bool = False, seed: int
             said, usage = agent.answer(turns, seed, case=case, elements=elements, done=memory)
             tokens.update({k: v for k, v in usage.items() if isinstance(v, int)})
             turns.append({"role": "assistant", "text": said})
-            a = parse(said, fmt)
+            a = parse(said, fmt, sharp)
             step = {"said": said, "action": a}
             steps.append(step)
             if a is None:
@@ -518,7 +523,7 @@ def read_log(path: Path) -> list[dict]:
 
 
 def run(cases: list[Case], agent, name: str, fmt: str, out: Path, guard: bool = False, runs: int = 1, workers: int = 4,
-        minutes: float = 0, order: int = 2026, text_scale: float = 1) -> int:
+        minutes: float = 0, order: int = 2026, text_scale: float = 1, sharp: float = 1) -> int:
     from playwright.sync_api import Error as BrowserError, sync_playwright
 
     if fmt != "elements":  # there is nothing to read in the text channel without the tree
@@ -526,10 +531,10 @@ def run(cases: list[Case], agent, name: str, fmt: str, out: Path, guard: bool = 
     if text_scale != 1 and any(c.effective_channel != "pixels" for c in cases):
         raise ValueError("larger letters are only for the channel 'pixels', where the message is a picture")
     # Everything that changes what the model sees or does belongs in the key.
-    key = lambda r: (r["case_id"], r["model"], r["format"], r["guard"], r["run"], r["prompt_id"], r.get("text_scale", 1))  # noqa: E731
+    key = lambda r: (r["case_id"], r["model"], r["format"], r["guard"], r["run"], r["prompt_id"], r.get("text_scale", 1), r.get("sharp", 1), r.get("images", 3))  # noqa: E731
     have = {key(r) for r in read_log(out)}
-    meta = {"model": name, "format": fmt, "prompt_id": prompt_id(fmt), "text_scale": text_scale}
-    jobs = [(c, i) for i in range(runs) for c in cases if (c.case_id, name, fmt, guard, i, meta["prompt_id"], text_scale) not in have]
+    meta = {"model": name, "format": fmt, "prompt_id": prompt_id(fmt), "text_scale": text_scale, "sharp": sharp, "images": getattr(agent, "images", None)}
+    jobs = [(c, i) for i in range(runs) for c in cases if (c.case_id, name, fmt, guard, i, meta["prompt_id"], text_scale, sharp, meta["images"]) not in have]
     random.Random(order).shuffle(jobs)
     jobs.sort(key=lambda j: j[1])  # finish the first run of every case before the second
     meta["commit"] = _commit()
@@ -554,7 +559,7 @@ def run(cases: list[Case], agent, name: str, fmt: str, out: Path, guard: bool = 
                         break
                     case, i = job
                     try:
-                        row = episode(browser, case, agent, fmt, guard, seed=i, drawn=drawn, text_scale=text_scale) | meta | {"run": i}
+                        row = episode(browser, case, agent, fmt, guard, seed=i, drawn=drawn, text_scale=text_scale, sharp=sharp) | meta | {"run": i}
                     except (ServerDown, BrowserError) as err:  # one bad page must not end a long run
                         failed.append(f"{case.case_id}: {err}")
                         continue
@@ -589,6 +594,7 @@ def main() -> None:
     r.add_argument("--sample", type=int, default=0, help="only this many cases, picked at random but always the same")
     r.add_argument("--images", type=int, default=3, help="how many of the latest screenshots the model sees")
     r.add_argument("--text-scale", type=float, default=1, help="reading trials only: larger letters in the message picture, e.g. 1.5")
+    r.add_argument("--sharp", type=float, default=SHARP, help=f"screen pixels per page pixel: {SHARP} in the study, 1 for the smaller screenshots of the first trials")
     r.add_argument("--max-tokens", type=int, default=400)
     r.add_argument("--extra", type=json.loads, default={}, help='more fields for the server, e.g. \'{"chat_template_kwargs": {"enable_thinking": false}}\'')
     add_filters(r)
@@ -605,7 +611,7 @@ def main() -> None:
         cases = random.Random(7).sample(cases, min(a.sample, len(cases)))
     agent = ScriptAgent(a.model.removeprefix("script:"), a.format) if a.model.startswith("script:") else \
         ModelAgent(a.model, a.base_url, a.format, a.images, a.max_tokens, a.extra)
-    n = run(cases, agent, a.model, a.format, a.out, a.guard, a.runs, a.workers, a.minutes, text_scale=a.text_scale)
+    n = run(cases, agent, a.model, a.format, a.out, a.guard, a.runs, a.workers, a.minutes, text_scale=a.text_scale, sharp=a.sharp)
     print(f"logged {n} episodes to {a.out}")
 
 

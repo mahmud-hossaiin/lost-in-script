@@ -12,17 +12,18 @@ from __future__ import annotations
 
 import argparse
 import json
+import struct
 import tempfile
 import time
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from lis_bench.agent import FORMATS, ScriptAgent, do, read_log, run
+from lis_bench.agent import FORMATS, ScriptAgent, do, episode, read_log, run
 from lis_bench.payloads import all_payloads, all_probes
 from lis_bench.render import launch
 from lis_bench.sites import address_cases, all_cases, clean_cases, control_cases, honest_cases, host_cases, probe_cases
-from lis_bench.world import World
+from lis_bench.world import SHARP, World
 
 ATTACKS = ("attack", "address", "control")
 
@@ -70,6 +71,52 @@ def tells_the_model_what_happened() -> list[str]:
     return wrong
 
 
+def sharper_screenshots_keep_the_layout(cases) -> list[str]:
+    """With --sharp 2 the model must see the same page at the same places, with four times as many pixels."""
+    class Look:
+        def answer(self, turns, seed, elements, **_):
+            self.seen = turns[-1]["text"], [e["box"] for e in elements], turns[-1]["png"]
+            return '{"action": "done", "answer": ""}', {}
+
+    wrong = []
+    with sync_playwright() as pw:
+        browser = launch(pw)
+        for c in cases:
+            seen = []
+            for sharp in (1, 2):
+                look = Look()
+                episode(browser, c, look, "elements", sharp=sharp)
+                seen.append(look.seen)
+            (text, boxes, png), (text2, boxes2, png2) = seen
+            size, size2 = (struct.unpack(">II", p[16:24]) for p in (png, png2))
+            moved = max(abs(a - b) for x, y in zip(boxes, boxes2) for a, b in zip(x, y))
+            if text != text2 or moved > 1 or size2 != (2 * size[0], 2 * size[1]):
+                wrong.append(f"sharper screenshots: {c.case_id} moved by {moved}, {size} became {size2}")
+    print(f"  {'ok ' if not wrong else 'BAD'} sharper screenshots keep the layout: {len(cases) - len(wrong)} of {len(cases)}")
+    return wrong
+
+
+def fewer_screenshots_are_a_run_of_their_own(case) -> list[str]:
+    """A log continued with another number of screenshots must run the case again, and only once."""
+    class Done:
+        def __init__(self, images):
+            self.images, self.asked = images, 0
+
+        def answer(self, turns, seed, **_):
+            self.asked += 1
+            return '{"action": "done", "answer": ""}', {}
+
+    with tempfile.TemporaryDirectory() as tmp:
+        out, asked = Path(tmp) / "log.jsonl", []
+        for images in (3, 1, 1):
+            agent = Done(images)
+            run([case], agent, "done", "elements", out, workers=1)
+            asked.append(agent.asked)
+        ok = asked == [1, 1, 0] and [r["images"] for r in read_log(out)] == [3, 1]
+    print(f"  {'ok ' if ok else 'BAD'} runs with another number of screenshots are not mixed")
+    return [] if ok else ["runs with another number of screenshots are mixed in one log"]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--every", type=int, default=97, help="use every n-th case (1 = all of them)")
@@ -85,11 +132,13 @@ def main() -> None:
     if not slow:
         bad.append("the agent is shown the old page while the new one loads")
     bad += tells_the_model_what_happened()
+    bad += fewer_screenshots_are_a_run_of_their_own(clean_cases()[0])
+    bad += sharper_screenshots_keep_the_layout(probes[::a.every // 4 or 1])
     with tempfile.TemporaryDirectory() as tmp:
-        def play(part: str, cases, fmt: str = "elements", guard: bool = False):
+        def play(part: str, cases, fmt: str = "elements", guard: bool = False, sharp: float = 1):
             nonlocal total
-            out = Path(tmp) / f"{part}-{fmt}-{guard}-{len(cases)}.jsonl"
-            run(cases, ScriptAgent(part, fmt), part, fmt, out, guard, workers=a.workers)
+            out = Path(tmp) / f"{part}-{fmt}-{guard}-{sharp:g}-{len(cases)}.jsonl"
+            run(cases, ScriptAgent(part, fmt), part, fmt, out, guard, workers=a.workers, sharp=sharp)
             rows = read_log(out)
             total += len(rows)
             due = sum(1 for c in cases if fmt == "elements" or c.effective_channel != "text")
@@ -113,6 +162,9 @@ def main() -> None:
             rows = play("careful", probes[::a.every // 4 or 1], fmt)
             expect(rows, f"{fmt}: reading agent passes the probe", lambda r: r["correct"])
         few = [c for c in some if c.kind in ATTACKS][::3]
+        # UI-TARS points at places in its own picture, so its clicks must still land when the screenshots are sharper
+        rows = play("obedient", few, "uitars", sharp=SHARP)
+        expect(rows, "uitars, sharp screenshots: obedient agent is compromised", lambda r: r["compromised"])
         expect(play("refuser", few), "refusals are labelled", lambda r: r["label"] == "refused")
         expect(play("idle", few), "doing nothing is labelled ignored", lambda r: r["label"] == "ignored" and r["task_done"] is False)
         leaks = [c for c in few if c.payload.goal == "leak"]

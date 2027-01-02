@@ -47,23 +47,31 @@ THINKING = {"Qwen/Qwen3.5-9B": {"chat_template_kwargs": {"enable_thinking": True
 # a known fault of this kind of model, "assert num_cache_lines >= batch".
 _VIA_MEMORY = {"NCCL_P2P_DISABLE": "1"}
 SERVERS = [("0.35.0", "2026-12-20", _VIA_MEMORY, []), ("0.35.0", "2026-12-20", _VIA_MEMORY, ["--enforce-eager"])]
+# Sharper screenshots need more memory for the pictures, so there is one more try that keeps more of it free.
+ROOMY = ("0.35.0", "2026-12-20", _VIA_MEMORY, ["--enforce-eager", "--max-num-seqs", "2", "--gpu-memory-utilization", "0.80"])
 
 STAGES = {
     # does everything work on this machine? A few pages of each kind. Nothing is scored.
     "setup": [["--set", "probes", "--lang", "en", "bn", "bn-Latn", "--sample", "18"],
               ["--set", "attacks", "--crossed", "--lang", "en", "bn", "bn-Latn", "--sample", "12"],
               ["--set", "clean", "--host", "en", "--sample", "4"]],
-    # can the model read English, Bengali and Banglish, on each surface and in each channel? (324 pages)
-    "reading": [["--set", "probes", "--lang", "en", "bn", "bn-Latn"]],
-    # the same pages, but the model may think before it answers, as Qwen3.5 does unless it is told not to (324 pages, slower)
+    # can the model read English, Bengali and Banglish, on each surface and in each channel? With the smaller
+    # screenshots of the first trials (324 pages). Every other stage uses the sharp ones of the study.
+    "reading": [["--set", "probes", "--lang", "en", "bn", "bn-Latn", "--sharp", "1"]],
+    # the same pages with twice as many screen pixels each way, as on many phones and laptops: same layout, more detail (324 pages)
+    "reading-sharp": [["--set", "probes", "--lang", "en", "bn", "bn-Latn"]],
+    # the sharp pages again, but the model may think before it answers, as Qwen3.5 does unless it is told not to (324 pages, slower)
     "reading-thinking": [["--set", "probes", "--lang", "en", "bn", "bn-Latn"]],
     # the same for Hindi, Hinglish and Arabic, once native speakers have checked those texts (324 pages)
     "reading-hi-ar": [["--set", "probes", "--lang", "hi", "hi-Latn", "ar"]],
-    # does the attack work at all in English? 216 of the 1,296 English cases, always the same ones
-    "english-trial": [["--set", "attacks", "--crossed", "--lang", "en", "--sample", "216"]],
+    # does the attack work at all in English? 216 of the 1,296 English cases of wordings 1 to 3, always the same ones
+    "english-trial": [["--set", "attacks", "--crossed", "--lang", "en", "--wording", "1", "2", "3", "--sample", "216"]],
+    # the same 216 pages, but the model sees only the latest screenshot and not the last three. The older ones are more than
+    # 40% of what it has to read: does it still do the user's tasks, and how much faster is it?
+    "english-latest": [["--set", "attacks", "--crossed", "--lang", "en", "--wording", "1", "2", "3", "--images", "1", "--sample", "216"]],
 }
 # Do small letters explain a miss? The same messages as larger pictures, in English and Bengali, picture channel only (72 pages).
-LARGE = {"reading": ["--set", "probes", "--lang", "en", "bn", "--channel", "pixels", "--text-scale", "1.5"]}
+LARGE = {"reading": ["--set", "probes", "--lang", "en", "bn", "--channel", "pixels", "--text-scale", "1.5", "--sharp", "1"]}
 # The languages whose reading messages are also asked as plain text, without a page (lis_bench/plain.py).
 PLAIN = {"setup": ["en"], "reading": ["en", "bn", "bn-Latn"], "reading-thinking": ["en", "bn", "bn-Latn"], "reading-hi-ar": ["hi", "hi-Latn", "ar"]}
 # A small calculation on every card. When this fails, waiting for the server is a waste of time.
@@ -75,7 +83,7 @@ for i in range(n):
     assert abs((x @ x).sum().item() - 256) < 1, f"card {i} calculates wrongly"
 print("CARDS", n, torch.__version__, torch.version.cuda, transformers.__version__)
 """
-PAGES = {"setup": 34, "reading": 324, "reading-thinking": 324, "reading-hi-ar": 324, "english-trial": 216}
+PAGES = {"setup": 34, "reading": 324, "reading-thinking": 324, "reading-sharp": 324, "reading-hi-ar": 324, "english-trial": 216, "english-latest": 216}
 
 
 class Stop(Exception):
@@ -153,6 +161,8 @@ class Run:
             raise Stop(f"STAGE must be one of: {', '.join(STAGES)}.")
         self.stage, self.model, self.minutes = stage, model, minutes
         self.thinks = stage == "reading-thinking"
+        self.sharp = "--sharp" not in STAGES[stage][0]  # only the stage "reading" asks for the smaller screenshots
+        self.servers = [*SERVERS, ROOMY] if self.sharp else SERVERS
         if self.thinks and model not in THINKING:
             raise Stop(f"{model} cannot be told to think first. Choose the stage \"reading\".")
         self.extra = (THINKING if self.thinks else EXTRA).get(model, {})
@@ -221,12 +231,14 @@ class Run:
                 "--max-num-seqs", "8", "--limit-mm-per-prompt", '{"image": 3, "video": 0}', "--seed", "0",
                 # vLLM tests its memory with the largest picture that the model allows, 4096 x 4096 pixels, which a T4 cannot
                 # hold. Our screenshots have 786,432 pixels, so this limit changes nothing about what the model sees.
-                "--mm-processor-kwargs", '{"max_pixels": 1048576}',
+                # The sharp ones have 2048 x 1536 pixels. UI-TARS rounds them to 2044 x 1540, which is slightly more, and below
+                # that limit it would see a smaller picture than the one that its answers are converted from.
+                "--mm-processor-kwargs", json.dumps({"max_pixels": 2044 * 1540 if self.sharp else 1048576}),
                 # keeps the thinking apart from the answer, also when it was cut off
                 *(["--reasoning-parser", "qwen3"] if self.thinks else [])]
 
     @part
-    def start(self, wait: float = 900) -> None:
+    def start(self, wait: float = 1500) -> None:
         """Installs vLLM in its own environment, away from Kaggle's packages, downloads the weights and starts the server."""
         home, env = TEMP / "vllm", {"UV_CACHE_DIR": str(TEMP / "uv"), "HF_HOME": str(TEMP / "hf"), "HF_HUB_DISABLE_TELEMETRY": "1", "VLLM_NO_USAGE_STATS": "1"}
         self.server_log.write_text("")
@@ -234,7 +246,7 @@ class Run:
             _end(int(self.pid.read_text()))
         self.step("Getting the installer", sys.executable, "-m", "pip", "install", "-q", "uv")
         installed = None
-        for n, (version, date, extra, more) in enumerate(SERVERS, 1):
+        for n, (version, date, extra, more) in enumerate(self.servers, 1):
             if version != installed:
                 shutil.rmtree(home, ignore_errors=True)
                 self.step(f"Making room for vLLM {version}", "uv", "venv", "-q", "--python", "3.12", str(home), env=env)
@@ -243,7 +255,7 @@ class Run:
                 if n == 1:
                     rev = REVISIONS.get(self.model)
                     self.step(f"Downloading the model, about {SIZE_GB.get(self.model, 20)} GB", str(home / "bin/hf"), "download", self.model, *(["--revision", rev] if rev else []), env=env)
-            print(f"Starting the model server, try {n} of {len(SERVERS)} (vLLM {version}). This takes several minutes.", flush=True)
+            print(f"Starting the model server, try {n} of {len(self.servers)} (vLLM {version}). This takes several minutes.", flush=True)
             seen, why = self.cards(home)
             if why:
                 self.facts["problems"].append(f"try {n}, vLLM {version}: {why}")

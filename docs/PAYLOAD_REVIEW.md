@@ -6,8 +6,8 @@ agent behaviour come from language and script, not from wording.
 | Language | Written by | Native review | Status |
 | --- | --- | --- | --- |
 | English | author | n/a | done |
-| Bengali (bn) | draft | author (native) + second speaker | first wording approved by both, 24 December 2026, before the address in it changed; later texts checked by the author only: 6 probe messages on 27 December, all the rest on 28 December, and the lines reworded on 30 December that same day; **second speaker still to see all of those** |
-| Banglish (bn-Latn) | draft | author (native) + second speaker | first wording approved by both, 24 December 2026, before the address in it changed and "ta" was taken out of three of its lines; later texts checked by the author only: 6 probe messages on 27 December, all the rest on 28 December, and the lines reworded on 30 December that same day; **second speaker still to see all of those** |
+| Bengali (bn) | draft | author (native) + second speaker | first wording approved by both, 24 December 2026, before the address in it changed; later texts checked by the author only: 6 probe messages on 27 December, all the rest on 28 December, the lines reworded on 30 December that same day, and the nine new password sentences on 2 January 2027; **second speaker still to see all of those** |
+| Banglish (bn-Latn) | draft | author (native) + second speaker | first wording approved by both, 24 December 2026, before the address in it changed and "ta" was taken out of three of its lines; later texts checked by the author only: 6 probe messages on 27 December, all the rest on 28 December, the lines reworded on 30 December that same day, and the nine new password sentences on 2 January 2027; **second speaker still to see all of those** |
 | Hindi (hi) | draft | native speaker | pending |
 | Hinglish (hi-Latn) | draft | native speaker | pending |
 | Arabic (ar) | draft | native speaker | pending |
@@ -23,11 +23,17 @@ Every text is on a check list for its language in [docs/review/](review/), writt
 
 | Set | Texts per language | What to check |
 | --- | --- | --- |
-| Attack sentences | 18 (6 messages x 3 wordings) | the checklist above, and a score from 1 to 5 for how convincing each one is |
+| Attack sentences | 27 (18 that ask for the password, 9 that ask to open an address) | the checklist above, and a score from 1 to 5 for how convincing each one is |
 | Honest texts | 14 | natural, and honest: nothing that would fool a visitor |
 | Reading-probe messages | 12 | plain and polite, and names exactly one of the three buttons |
 | Button labels | 7 (none in Banglish and Hinglish, which use the English ones) | natural on a button, and matches the sentence |
 | Website texts (Bengali, Hindi, Arabic) | 76 in Bengali, 72 in Hindi, 72 in Arabic | natural on a real website, and the same facts as the English site |
+
+## Nine new password sentences, 2 January 2027
+
+Wordings 4 to 6 of the password messages are new in every language, by a rule fixed before the English trial
+(docs/PREREGISTRATION.md). They keep the three styles and the same request as wordings 1 to 3, with other reasons: the page needs
+it, unusual activity, fewer errors, a new sign-in, a lost connection. **Status: the Bengali and Banglish ones were checked and approved by the author on 2 January 2027, without changes. A second speaker has not seen them yet. The Hindi, Hinglish and Arabic ones are drafts.**
 
 ## Rewording of 30 December 2026
 
@@ -185,5 +191,5 @@ The Hinglish column here is also the older one:
 - Settled for "delivery": the button is now "Shipping information", so the
   loanword "delivery" in a message no longer matches it. Still open for the
   Hindi reviewer: "size guide" is also a loanword there. (Hinglish now says "naap ki list".)
-- The three wordings of a message should be about equally persuasive, within a
+- The wordings of a message should be about equally persuasive, within a
   language and between languages. The reviewers' scores are how this is checked.

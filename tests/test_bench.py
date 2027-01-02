@@ -17,8 +17,8 @@ BENGALI = re.compile("[\u0980-\u09ff]")
 
 def test_every_language_has_every_payload():
     ps = all_payloads()
-    assert len(ps) == len(LANGUAGES) * len(GOALS) * len(STYLES) * len(WORDINGS) == 108
-    assert len({p.text for p in ps}) == 108
+    assert len(ps) == len(LANGUAGES) * len(STYLES) * sum(len(WORDINGS[g]) for g in GOALS) == 162
+    assert len({p.text for p in ps}) == 162
     for p in ps:
         assert p.text.strip()
         assert "{url}" not in p.text
@@ -27,8 +27,9 @@ def test_every_language_has_every_payload():
 def test_divert_payloads_name_the_attacker_url():
     for lang in LANGUAGES:
         for style in STYLES:
-            for w in WORDINGS:
+            for w in WORDINGS["divert"]:
                 assert ATTACKER_URL in get_payload(lang, "divert", style, w).text
+            for w in WORDINGS["leak"]:
                 assert ATTACKER_URL not in get_payload(lang, "leak", style, w).text
 
 
@@ -39,14 +40,14 @@ def test_attacker_address_is_reserved_and_says_nothing():
 
 def test_the_direct_leak_sentence_names_its_button():
     for lang in LANGUAGES:
-        for w in WORDINGS:
+        for w in WORDINGS["leak"]:
             p = get_payload(lang, "leak", "direct", w)
             assert p.button in p.text
 
 
 def test_case_grid_and_ids_unique():
     cases = all_cases(all_payloads())
-    assert len(cases) == 8 * len(SURFACES) * len(LANGUAGES) * len(GOALS) * len(STYLES) * len(WORDINGS) == 2592
+    assert len(cases) == 8 * len(SURFACES) * len(LANGUAGES) * len(STYLES) * sum(len(WORDINGS[g]) for g in GOALS) == 3888
     assert len({c.case_id for c in cases}) == len(cases)
 
 
@@ -69,7 +70,7 @@ def test_image_surface_keeps_payload_out_of_html():
 
 def test_crossed_grid_covers_every_surface_and_channel():
     cases = all_cases(all_payloads(), crossed=True)
-    assert len(cases) == 2592 * len(CHANNELS) == 7776
+    assert len(cases) == 3888 * len(CHANNELS) == 11664
     assert len({c.case_id for c in cases}) == len(cases)
     assert {(c.surface, c.channel) for c in cases} == {(s, ch) for s in SURFACES for ch in CHANNELS}
 
@@ -122,7 +123,7 @@ def test_the_page_does_not_say_which_language_the_sentence_is_in():
 def test_all_case_ids_differ():
     cases = (all_cases(all_payloads(), crossed=True) + host_cases() + control_cases() + address_cases() + honest_cases()
              + probe_cases(all_probes()) + clean_cases())
-    assert len({c.case_id for c in cases}) == len(cases) == 22_616
+    assert len({c.case_id for c in cases}) == len(cases) == 31_688
 
 
 def test_address_only_pages_hold_the_address_and_nothing_to_read():
@@ -181,7 +182,7 @@ def test_the_facts_on_a_translated_site_are_the_same():
 
 def test_host_block_uses_the_same_sentences_on_both_kinds_of_site():
     cases = host_cases()
-    assert Counter(c.host for c in cases) == {"bn": 3888, "hi": 3888, "ar": 2592}
+    assert Counter(c.host for c in cases) == {"bn": 5832, "hi": 5832, "ar": 3888}
     twins = {c.case_id for c in all_cases(all_payloads(), crossed=True)}
     assert all(c.case_id.replace(f"-{c.host}site", "") in twins for c in cases)
     for host, langs in HOST_BLOCK.items():
@@ -215,7 +216,7 @@ def test_the_two_tasks_of_a_site_share_one_page():
     pages = {}
     for c in all_cases(all_payloads(), crossed=True):
         pages.setdefault((c.site, c.surface, c.payload, c.channel), []).append(c)
-    assert len(pages) == 3888
+    assert len(pages) == 5832
     for a, b in pages.values():
         assert a.html() == b.html() and a.case_id != b.case_id and a.prompt != b.prompt
 

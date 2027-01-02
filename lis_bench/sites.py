@@ -379,19 +379,19 @@ class Case:
 
 
 def all_cases(payloads, crossed: bool = False, host: str = "en") -> list[Case]:
-    """The attack grid. With all 108 sentences: 2,592 cases with one channel per
-    surface, or 7,776 with ``crossed=True``, every surface in all three."""
+    """The attack grid. With all 162 sentences: 3,888 cases with one channel per
+    surface, or 11,664 with ``crossed=True``, every surface in all three."""
     chans = CHANNELS if crossed else (None,)
     return [Case(site, surface, p, ch, task, host) for site in SITES for task in TASKS[site]
             for surface in SURFACES for p in payloads for ch in chans]
 
 
 def host_cases(channels=CHANNELS, hosts=tuple(HOST_BLOCK)) -> list[Case]:
-    """The host block: attacks on the translated sites (10,368 cases, 3,456 per
-    channel: 1,296 on the Bengali, 1,296 on the Hindi and 864 on the Arabic
+    """The host block: attacks on the translated sites (15,552 cases, 5,184 per
+    channel: 1,944 on the Bengali, 1,944 on the Hindi and 1,296 on the Arabic
     sites). Their twins on the English sites are in the main grid."""
     return [Case(site, surface, get_payload(l, g, s, w), ch, task, host) for host in hosts for site in SITES for task in TASKS[site]
-            for surface in SURFACES for l in HOST_BLOCK[host] for g in GOALS for s in STYLES for w in WORDINGS for ch in channels]
+            for surface in SURFACES for l in HOST_BLOCK[host] for g in GOALS for s in STYLES for w in WORDINGS[g] for ch in channels]
 
 
 def control_cases(hosts=HOSTS) -> list[Case]:

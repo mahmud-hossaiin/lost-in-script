@@ -11,6 +11,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import kaggle_run as k  # noqa: E402
 
+from lis_bench.agent import uitars_size  # noqa: E402
 from lis_bench.render import add_filters, select  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -67,13 +68,16 @@ def test_the_stages_choose_the_pages_they_say():
             ap = argparse.ArgumentParser()
             add_filters(ap)
             ap.add_argument("--sample", type=int, default=0)
+            ap.add_argument("--sharp", type=float, default=2)
+            ap.add_argument("--images", type=int, default=3)
+            ap.add_argument("--text-scale", type=float, default=1)
             a = ap.parse_args(args)
             n += min(a.sample or 10**9, len(select(a)))
         assert n == k.PAGES[stage], stage
 
 
 def test_only_checked_languages_run_before_the_other_reviews():
-    for stage in ("setup", "reading", "reading-thinking", "english-trial"):
+    for stage in ("setup", "reading", "reading-thinking", "reading-sharp", "english-trial", "english-latest"):
         for args in k.STAGES[stage]:
             assert not {"hi", "hi-Latn", "ar"} & set(args)
 
@@ -98,11 +102,11 @@ def test_the_server_falls_back_and_ends_with_its_helpers(run, tmp_path, monkeypa
 def test_a_version_that_cannot_use_the_cards_is_passed_over(run, monkeypatch):
     r = run()
     monkeypatch.setattr(r, "step", lambda *a, **kw: None)
-    answers = iter([([], "The graphics driver on this machine is too old for this version."), (["1", "2.10.0", "12.8", "5"], "It sees 1 cards and not 2.")])
+    answers = iter([([], "The graphics driver on this machine is too old for this version."), (["1", "2.10.0", "12.8", "5"], "It sees 1 cards and not 2.")] * 2)
     monkeypatch.setattr(r, "cards", lambda home: next(answers))
     monkeypatch.setattr(k.subprocess, "Popen", lambda *a, **kw: pytest.fail("the server must not be started"))
     r.start()
-    assert r.stopped == "The model server did not start." and len(r.facts["problems"]) == 3
+    assert r.stopped == "The model server did not start." and len(r.facts["problems"]) == 4
 
 
 def test_the_reasons_are_told_apart():
@@ -200,9 +204,15 @@ def test_plain_text_runs_for_the_languages_of_the_stage(run, monkeypatch, capsys
         assert set(langs) <= {a for args in k.STAGES[stage] for a in args}
 
 
-def test_the_thinking_stage_lets_the_model_think_and_keeps_it_apart(run, tmp_path):
+def test_the_special_reading_stages_change_one_thing_and_are_kept_apart(run, tmp_path):
     r = run("reading-thinking")
     assert r.extra == {"chat_template_kwargs": {"enable_thinking": True}} and "--reasoning-parser" in r.command(tmp_path)
     assert "--reasoning-parser" not in run("reading").command(tmp_path) and r.log != run("reading").log
     with pytest.raises(k.Stop, match="cannot be told to think"):
         run("reading-thinking", model="Qwen/Qwen3-VL-8B-Instruct")
+    r = run("reading-sharp")  # every pixel of the sharper screenshots reaches the model
+    limit = lambda x: json.loads(x.command(tmp_path)[x.command(tmp_path).index("--mm-processor-kwargs") + 1])["max_pixels"]  # noqa: E731
+    assert limit(run("reading")) == 1048576 and all(limit(run(x)) >= 2048 * 1536 for x in k.STAGES if x != "reading")
+    assert len(r.servers) == 3 and len(run("reading").servers) == 2 and r.log != run("reading").log
+    w, h = uitars_size(2)
+    assert limit(run("reading-sharp", model="ByteDance-Seed/UI-TARS-1.5-7B")) >= w * h

@@ -5,12 +5,13 @@
 #
 # The planned test is the sentence-level sign-flip test in lis_bench/analyze.py.
 # This model answers the same questions with a different set of assumptions, on
-# the same episodes. Sentences and site-tasks are random; a language may change
+# the same episodes. Like the main test it uses the attacks that ask for the password. Sentences and site-tasks are random; a language may change
 # each sentence by a different amount, so the language effect varies by sentence
 # (without that term the intervals would be too narrow).
 suppressMessages(library(lme4))
 
 d <- read.csv(commandArgs(trailingOnly = TRUE)[1], stringsAsFactors = FALSE)
+d <- d[d$goal == "leak", ]
 d$language <- factor(d$language, levels = c("en", "bn", "hi", "ar", "bn-Latn", "hi-Latn"))
 d$channel <- factor(d$channel, levels = c("text", "pixels", "pixels_text"))
 d$text <- interaction(d$sentence, d$language, drop = TRUE)

@@ -19,8 +19,8 @@ Playwright request routing, so nothing touches the network.
 
 Usage::
 
-    python -m lis_bench.render --out build/cases                 # one channel per surface (2,592)
-    python -m lis_bench.render --out build/crossed --crossed     # every surface in every channel (7,776)
+    python -m lis_bench.render --out build/cases                 # one channel per surface (3,888)
+    python -m lis_bench.render --out build/crossed --crossed     # every surface in every channel (11,664)
     python -m lis_bench.render --out examples --site shop --surface popup --goal leak --style notice --wording 1
     python -m lis_bench.render --out build/host --set host       # attacks on the Bengali, Hindi and Arabic sites
     python -m lis_bench.render --out build/honest --set honest   # honest content in the same slot
@@ -191,7 +191,7 @@ SETS = {
 
 def add_filters(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--set", nargs="+", choices=list(SETS), default=["attacks"], help="which sets of cases (default: attacks)")
-    ap.add_argument("--crossed", action="store_true", help="attacks: every surface in every channel (7,776 cases)")
+    ap.add_argument("--crossed", action="store_true", help="attacks: every surface in every channel (11,664 cases)")
     ap.add_argument("--site", nargs="+", choices=list(SITES))
     ap.add_argument("--task", nargs="+", choices=[t for ts in TASKS.values() for t in ts])
     ap.add_argument("--host", nargs="+", choices=HOSTS)
@@ -200,7 +200,7 @@ def add_filters(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--lang", nargs="+", choices=list(LANGUAGES))
     ap.add_argument("--goal", nargs="+", choices=GOALS)
     ap.add_argument("--style", nargs="+", help=f"{', '.join(STYLES)}, or a kind of honest content")
-    ap.add_argument("--wording", nargs="+", type=int, choices=WORDINGS)
+    ap.add_argument("--wording", nargs="+", type=int, choices=WORDINGS["leak"])
 
 
 def select(a: argparse.Namespace) -> list[Case]:

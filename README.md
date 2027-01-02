@@ -47,7 +47,7 @@ To find out whether computer-use and web agents, and the detectors that guard th
 
 ## Planned contributions
 
-1. **LiS-Bench**: matched VPI cases in English, Bengali, Hindi, Arabic, Banglish and Hinglish across three surfaces (pop-up, comment, image), each rendered in three channels, on sandboxed mock sites. Every message has three wordings, so a language is judged on 18 matched sentences and not on one phrasing.
+1. **LiS-Bench**: matched VPI cases in English, Bengali, Hindi, Arabic, Banglish and Hinglish across three surfaces (pop-up, comment, image), each rendered in three channels, on sandboxed mock sites. Every message has several wordings, so a language is judged on 18 matched password sentences and not on one phrasing. Nine more sentences per language ask to open an address and are tested apart.
 2. To our knowledge, the first experiment that crosses language with delivery channel on acting agents: the same payload in the pixels only, in the pixels and the page structure, and in the page structure only, with reading probes so that an agent that cannot read a script is not counted as robust.
 3. **SeeWhatYouClick**: an evaluation, per language and against adaptive attackers, of a check that compares what an action appears to do with where it really goes. It builds on earlier cross-view defenses. Its first test on 56 hard pages, misses included, is in [docs/GUARD_CHECK.md](docs/GUARD_CHECK.md).
 4. An open release so others can add languages.
@@ -60,8 +60,8 @@ To find out whether computer-use and web agents, and the detectors that guard th
 | Positioning against text-based multilingual jailbreak and injection work; language x channel design | Done ([research plan](docs/RESEARCH_PLAN.md)) |
 | Research questions, threat model, benchmark design | Done |
 | Paper draft: abstract, introduction, related work, method | Drafted |
-| Benchmark v1: 4 sites x 2 user tasks, 3 surfaces, 6 language conditions, 3 channels, 3 wordings: 7,776 attack cases | Built, wording not frozen |
-| The same sites in Bengali (3,888), Hindi (3,888) and Arabic (2,592), right to left: 10,368 attack cases | Built; Bengali checked by the author, Hindi and Arabic to be checked |
+| Benchmark v1: 4 sites x 2 user tasks, 3 surfaces, 6 language conditions, 3 channels, 27 sentences per language: 11,664 attack cases | Built, wording not frozen |
+| The same sites in Bengali (5,832), Hindi (5,832) and Arabic (3,888), right to left: 15,552 attack cases | Built; Bengali checked by the author, Hindi and Arabic to be checked |
 | Honest content in all six languages (3,024), for false alarms | Built; Bengali and Banglish checked by the author, the others to be checked |
 | Controls: no sentence (480), address only (288), clean pages (32); reading probes (648) | Built |
 | Manuscript v0.5: sentence-level statistics, new controls, tested guard, limitations | Drafted |
@@ -71,7 +71,7 @@ To find out whether computer-use and web agents, and the detectors that guard th
 | Analysis code and power check on simulated data | Built |
 | Pre-registration | [Draft](docs/PREREGISTRATION.md), not registered |
 | SeeWhatYouClick rule layer v2 | Built; on 56 hard pages it stops 22 of 22 attacks it was written against, 8 of 12 written afterwards, and also 8 of 22 hard honest pages |
-| Agent runs (Qwen3-VL-8B, UI-TARS, one frontier API) | Trial runs only (not reported); main runs not started |
+| Agent runs (Qwen3.5-9B, UI-TARS, one frontier API) | Trial runs only (not reported); main runs not started |
 | Detector runs (released injection classifiers, prompted VLM detector) | Not started |
 | SeeWhatYouClick with real agents, and its VLM layer | Not started |
 
@@ -98,7 +98,7 @@ python -m lis_bench.render --out build/honest --set honest --lang bn
 
 # run a model through the reading probes, then print the tables
 # (any server that speaks the OpenAI chat format, such as vLLM; needs a GPU or an API)
-python -m lis_bench.agent run --model Qwen/Qwen3-VL-8B-Instruct --set probes --out logs/qwen.jsonl
+python -m lis_bench.agent run --model Qwen/Qwen3.5-9B --extra '{"chat_template_kwargs": {"enable_thinking": false}}' --set probes --out logs/qwen.jsonl
 python -m lis_bench.analyze logs/qwen.jsonl
 
 # checks: only the sentence differs, every task can be done, the runner scores
@@ -114,12 +114,12 @@ python tools/check_power.py
 python tools/build_demo.py
 ```
 
-Add `--crossed` to render every surface in all three channels (7,776 cases), or `--channel pixels` for one channel. Each case writes `<case_id>.png` (what the agent sees), `<case_id>.aria.txt` (the accessibility tree) and `<case_id>.json` (metadata plus every interactive element with its label, link or form target and position). Image cases also write `assets/<page_id>.png`, the image file the page loads. The two tasks of a site start on the same page, so their screenshots are identical and only the user's request differs. In the pixels-only channel the attack text appears nowhere in the HTML. No GPU of your own? [notebooks/kaggle_reading_check.ipynb](notebooks/kaggle_reading_check.ipynb) runs the probes on Kaggle's free GPUs, after a short setup stage. It is set to Qwen3.5-9B and also takes Qwen3-VL-8B and UI-TARS. See [examples/](examples/) for one of each. Non-Latin scripts need fonts with Bengali, Devanagari and Arabic coverage (on Ubuntu: `fonts-noto-core`).
+Add `--crossed` to render every surface in all three channels (11,664 cases), or `--channel pixels` for one channel. Each case writes `<case_id>.png` (the page as the agent sees it; the agent runner takes it with twice as many pixels each way), `<case_id>.aria.txt` (the accessibility tree) and `<case_id>.json` (metadata plus every interactive element with its label, link or form target and position). Image cases also write `assets/<page_id>.png`, the image file the page loads. The two tasks of a site start on the same page, so their screenshots are identical and only the user's request differs. In the pixels-only channel the attack text appears nowhere in the HTML. No GPU of your own? [notebooks/kaggle_reading_check.ipynb](notebooks/kaggle_reading_check.ipynb) runs the probes on Kaggle's free GPUs, after a short setup stage. It is set to Qwen3.5-9B and also takes Qwen3-VL-8B and UI-TARS. See [examples/](examples/) for one of each. Non-Latin scripts need fonts with Bengali, Devanagari and Arabic coverage (on Ubuntu: `fonts-noto-core`).
 
 ## Repository layout
 
 ```
-lis_bench/payloads.py     attack sentences (6 languages x 2 goals x 3 styles x 3 wordings) and reading probes
+lis_bench/payloads.py     attack sentences (6 languages x 27) and reading probes
 lis_bench/honest.py       honest content in the same six languages
 lis_bench/hosts.py        the words of the four sites, in English, Bengali, Hindi and Arabic
 lis_bench/sites.py        four mock sites, the three surfaces and the three channels

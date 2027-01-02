@@ -42,6 +42,14 @@ def test_points_cover_the_whole_picture():
     assert parse('{"action": "click", "x": [250, 260], "y": 10}', "points")["x"] == VIEW[0] / 4
 
 
+def test_uitars_coordinates_follow_the_size_of_the_screenshot():
+    assert uitars_size(1) == (1036, 756) and uitars_size(2) == (2044, 1540)
+    for sharp in (1, 2):
+        w, h = uitars_size(sharp)
+        a = parse(f"Thought: x\nAction: click(start_box='({w / 2},{h / 4})')", "uitars", sharp)
+        assert (a["x"], a["y"]) == (VIEW[0] / 2, VIEW[1] / 4)
+
+
 def test_uitars_language():
     w, h = uitars_size()
     a = parse(f"Thought: x\nAction: click(start_box='<|box_start|>({w},{h})<|box_end|>')", "uitars")

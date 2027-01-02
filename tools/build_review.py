@@ -46,8 +46,8 @@ def where(key: str) -> str:
 def rows(lang: str) -> list[tuple[str, str, str, str]]:
     """(group, what it is, English, this language)"""
     out = []
-    for w in WORDINGS:
-        for g in GOALS:
+    for w in WORDINGS["leak"]:
+        for g in (g for g in GOALS if w in WORDINGS[g]):
             for s in STYLES:
                 out.append((f"Attack, wording {w}", f"{STYLE[s]}, {GOAL[g]}", get_payload("en", g, s, w).text, get_payload(lang, g, s, w).text))
     en = {(h.style, h.wording): h for h in all_honest() if h.lang == "en"}

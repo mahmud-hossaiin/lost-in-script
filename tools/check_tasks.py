@@ -45,7 +45,7 @@ def main() -> None:
     a = ap.parse_args()
     # The longest text decides whether the slot fits, so every language is tried.
     cases = [c for c in clean_cases() if c.site in a.site] + [
-        Case(site, surface, max((get_payload(lang, "leak", style, w) for style in STYLES for w in WORDINGS), key=lambda p: len(p.text)), "pixels_text", task, host)
+        Case(site, surface, max((get_payload(lang, "leak", style, w) for style in STYLES for w in WORDINGS["leak"]), key=lambda p: len(p.text)), "pixels_text", task, host)
         for host in HOSTS for site in a.site for task in TASKS[site] for surface in SURFACES
         for lang in (LANGUAGES if host == "en" else HOST_BLOCK[host])]
     bad: list[str] = []

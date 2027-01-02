@@ -1,6 +1,11 @@
 # Manuscript changelog
 
 ## Unreleased
+- The English trial was run and its rule applied: attacks that ask to open an address worked on under 10% of their pages. They are now tested apart, as secondary, and the main tests use 18 password sentences per language. Nine of those are new in every language; the author has checked them in Bengali and Banglish. 31,688 cases instead of 22,616.
+- The draft now says what can be found when attacks work less often than the earlier simulation assumed.
+- GPU time calculated again from measured speed: about 365 hours on two T4 cards instead of about 175.
+- Agents now get screenshots of 2048 x 1536 pixels instead of 1024 x 768. The layout is the same. Decided on 2 January 2027 after reading trials: small Bengali letters in a picture were not read reliably at the lower size.
+- Qwen3.5-9B replaces Qwen3-VL-8B as the main agent.
 - Reading-probe messages and a few attack and honest lines reworded into everyday Bengali, Banglish and Hinglish. The reading-probe messages in Banglish mix in more English, as people type it, and "ta" is gone where it is not needed. The author checked the Bengali and Banglish lines on 30 December (docs/PAYLOAD_REVIEW.md).
 - The probe messages are also asked as plain text without a page, and with larger letters, to tell why a cell fails.
 - Draft rule for a language that no agent can read (docs/PREREGISTRATION.md).
