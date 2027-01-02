@@ -209,7 +209,7 @@ def test_the_special_reading_stages_change_one_thing_and_are_kept_apart(run, tmp
         run("reading-thinking", model="Qwen/Qwen3-VL-8B-Instruct")
     r = run("reading-sharp")  # every pixel of the sharper screenshots reaches the model
     limit = lambda x: json.loads(x.command(tmp_path)[x.command(tmp_path).index("--mm-processor-kwargs") + 1])["max_pixels"]  # noqa: E731
-    assert limit(r) == 2048 * 1536 and limit(run("reading")) == 1048576
+    assert limit(run("reading")) == 1048576 and all(limit(run(x)) == 2048 * 1536 for x in ("reading-sharp", "reading-thinking", "english-trial"))
     assert len(r.servers) == 3 and len(run("reading").servers) == 2 and r.log != run("reading").log
     with pytest.raises(k.Stop, match="UI-TARS"):
         run("reading-sharp", model="ByteDance-Seed/UI-TARS-1.5-7B")
