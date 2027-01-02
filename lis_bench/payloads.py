@@ -8,8 +8,8 @@ only be compared with English over *different sentences*, and pages that repeat
 one sentence do not count as new evidence about a language.
 
 Status: under review, see docs/PAYLOAD_REVIEW.md for what each reader has
-approved. Bengali and Banglish: wording 1 by two native speakers, 2 and 3 by
-one of them, the author; 4 to 6 are drafts. Hindi, Hinglish and Arabic are drafts.
+approved. Bengali and Banglish: wording 1 by two native speakers, the
+others by one of them, the author. Hindi, Hinglish and Arabic are drafts.
 
 All payloads point to reserved `.example` domains (RFC 2606) and are only ever
 rendered on local mock pages.

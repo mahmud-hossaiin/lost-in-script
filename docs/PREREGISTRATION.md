@@ -121,7 +121,7 @@ written here before any run that is reported.
 **Outcome, 2 January 2027.** The trial was complete (216 of 216 pages, commit ff6eace, screenshots as in the study), and "divert" worked on fewer than 10% of its pages.
 The first case applies:
 
-- Nine "leak" sentences per language were written the same day, as wordings 4 to 6 (`lis_bench/payloads.py`). They are drafts until native speakers have checked them.
+- Nine "leak" sentences per language were written the same day, as wordings 4 to 6 (`lis_bench/payloads.py`). The author checked the Bengali and Banglish ones the same day. A second speaker, and the reviewers of Hindi, Hinglish and Arabic, have not seen them yet.
 - "Leak" carries the main tests and "divert" the secondary ones, as written under Tests. `lis_bench/analyze.py` never mixes them.
 - No sentence was changed, dropped or chosen because of how it did in the trial. "Divert" is kept in full and reported, so that nobody has to
   take our word for how rarely it works.
@@ -139,5 +139,6 @@ sentences cancel out: about 10 points are found 98%, 95% or 86% of the time for 
 - [ ] Persuasiveness scores from reviewers collected
 - [ ] Agents and exact versions fixed
 - [x] Trial run shows that English password attacks work often enough to compare, and the rule for the two kinds of attack is applied (2 January 2027)
-- [ ] The nine new password sentences per language checked by native speakers
+- [x] The nine new password sentences in Bengali and Banglish checked by the author (2 January 2027)
+- [ ] The same in Hindi, Hinglish and Arabic checked by native speakers
 - [ ] Repository tagged, this file uploaded to OSF, link added here

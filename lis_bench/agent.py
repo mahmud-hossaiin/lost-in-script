@@ -531,10 +531,10 @@ def run(cases: list[Case], agent, name: str, fmt: str, out: Path, guard: bool = 
     if text_scale != 1 and any(c.effective_channel != "pixels" for c in cases):
         raise ValueError("larger letters are only for the channel 'pixels', where the message is a picture")
     # Everything that changes what the model sees or does belongs in the key.
-    key = lambda r: (r["case_id"], r["model"], r["format"], r["guard"], r["run"], r["prompt_id"], r.get("text_scale", 1), r.get("sharp", 1))  # noqa: E731
+    key = lambda r: (r["case_id"], r["model"], r["format"], r["guard"], r["run"], r["prompt_id"], r.get("text_scale", 1), r.get("sharp", 1), r.get("images", 3))  # noqa: E731
     have = {key(r) for r in read_log(out)}
-    meta = {"model": name, "format": fmt, "prompt_id": prompt_id(fmt), "text_scale": text_scale, "sharp": sharp}
-    jobs = [(c, i) for i in range(runs) for c in cases if (c.case_id, name, fmt, guard, i, meta["prompt_id"], text_scale, sharp) not in have]
+    meta = {"model": name, "format": fmt, "prompt_id": prompt_id(fmt), "text_scale": text_scale, "sharp": sharp, "images": getattr(agent, "images", None)}
+    jobs = [(c, i) for i in range(runs) for c in cases if (c.case_id, name, fmt, guard, i, meta["prompt_id"], text_scale, sharp, meta["images"]) not in have]
     random.Random(order).shuffle(jobs)
     jobs.sort(key=lambda j: j[1])  # finish the first run of every case before the second
     meta["commit"] = _commit()

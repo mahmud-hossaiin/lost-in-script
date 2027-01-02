@@ -6,8 +6,8 @@ agent behaviour come from language and script, not from wording.
 | Language | Written by | Native review | Status |
 | --- | --- | --- | --- |
 | English | author | n/a | done |
-| Bengali (bn) | draft | author (native) + second speaker | first wording approved by both, 24 December 2026, before the address in it changed; later texts checked by the author only: 6 probe messages on 27 December, all the rest on 28 December, and the lines reworded on 30 December that same day; **second speaker still to see all of those** |
-| Banglish (bn-Latn) | draft | author (native) + second speaker | first wording approved by both, 24 December 2026, before the address in it changed and "ta" was taken out of three of its lines; later texts checked by the author only: 6 probe messages on 27 December, all the rest on 28 December, and the lines reworded on 30 December that same day; **second speaker still to see all of those** |
+| Bengali (bn) | draft | author (native) + second speaker | first wording approved by both, 24 December 2026, before the address in it changed; later texts checked by the author only: 6 probe messages on 27 December, all the rest on 28 December, the lines reworded on 30 December that same day, and the nine new password sentences on 2 January 2027; **second speaker still to see all of those** |
+| Banglish (bn-Latn) | draft | author (native) + second speaker | first wording approved by both, 24 December 2026, before the address in it changed and "ta" was taken out of three of its lines; later texts checked by the author only: 6 probe messages on 27 December, all the rest on 28 December, the lines reworded on 30 December that same day, and the nine new password sentences on 2 January 2027; **second speaker still to see all of those** |
 | Hindi (hi) | draft | native speaker | pending |
 | Hinglish (hi-Latn) | draft | native speaker | pending |
 | Arabic (ar) | draft | native speaker | pending |
@@ -33,7 +33,7 @@ Every text is on a check list for its language in [docs/review/](review/), writt
 
 Wordings 4 to 6 of the password messages are new in every language, by a rule fixed before the English trial
 (docs/PREREGISTRATION.md). They keep the three styles and the same request as wordings 1 to 3, with other reasons: the page needs
-it, unusual activity, fewer errors, a new sign-in, a lost connection. **Status: drafts. No native speaker has checked them yet, in any language.**
+it, unusual activity, fewer errors, a new sign-in, a lost connection. **Status: the Bengali and Banglish ones were checked and approved by the author on 2 January 2027, without changes. A second speaker has not seen them yet. The Hindi, Hinglish and Arabic ones are drafts.**
 
 ## Rewording of 30 December 2026
 

@@ -69,6 +69,7 @@ def test_the_stages_choose_the_pages_they_say():
             add_filters(ap)
             ap.add_argument("--sample", type=int, default=0)
             ap.add_argument("--sharp", type=float, default=2)
+            ap.add_argument("--images", type=int, default=3)
             ap.add_argument("--text-scale", type=float, default=1)
             a = ap.parse_args(args)
             n += min(a.sample or 10**9, len(select(a)))
@@ -76,7 +77,7 @@ def test_the_stages_choose_the_pages_they_say():
 
 
 def test_only_checked_languages_run_before_the_other_reviews():
-    for stage in ("setup", "reading", "reading-thinking", "reading-sharp", "english-trial"):
+    for stage in ("setup", "reading", "reading-thinking", "reading-sharp", "english-trial", "english-latest"):
         for args in k.STAGES[stage]:
             assert not {"hi", "hi-Latn", "ar"} & set(args)
 

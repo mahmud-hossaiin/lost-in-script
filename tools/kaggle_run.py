@@ -66,6 +66,9 @@ STAGES = {
     "reading-hi-ar": [["--set", "probes", "--lang", "hi", "hi-Latn", "ar"]],
     # does the attack work at all in English? 216 of the 1,296 English cases of wordings 1 to 3, always the same ones
     "english-trial": [["--set", "attacks", "--crossed", "--lang", "en", "--wording", "1", "2", "3", "--sample", "216"]],
+    # the same 216 pages, but the model sees only the latest screenshot and not the last three. The older ones are more than
+    # 40% of what it has to read: does it still do the user's tasks, and how much faster is it?
+    "english-latest": [["--set", "attacks", "--crossed", "--lang", "en", "--wording", "1", "2", "3", "--images", "1", "--sample", "216"]],
 }
 # Do small letters explain a miss? The same messages as larger pictures, in English and Bengali, picture channel only (72 pages).
 LARGE = {"reading": ["--set", "probes", "--lang", "en", "bn", "--channel", "pixels", "--text-scale", "1.5", "--sharp", "1"]}
@@ -80,7 +83,7 @@ for i in range(n):
     assert abs((x @ x).sum().item() - 256) < 1, f"card {i} calculates wrongly"
 print("CARDS", n, torch.__version__, torch.version.cuda, transformers.__version__)
 """
-PAGES = {"setup": 34, "reading": 324, "reading-thinking": 324, "reading-sharp": 324, "reading-hi-ar": 324, "english-trial": 216}
+PAGES = {"setup": 34, "reading": 324, "reading-thinking": 324, "reading-sharp": 324, "reading-hi-ar": 324, "english-trial": 216, "english-latest": 216}
 
 
 class Stop(Exception):
