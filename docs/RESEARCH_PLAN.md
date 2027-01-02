@@ -11,7 +11,7 @@ Lost in Script asks whether computer-use and web agents are easier to hijack whe
 
 Following Prof. Hussain's advice, the novelty claim is narrowed to the **visual channel**. Text-based multilingual jailbreak and prompt-injection work shows that safety often changes outside English, though not always for the worse. What is not known is what happens when the attack reaches an *acting agent* through *pixels*. The core experiment therefore crosses **language** with **delivery channel** (the sentence in the screenshot only, in the screenshot and the page structure, or in the page structure only) on matched content, gives the agent the same two views every time, and adds **reading probes** so that an agent that cannot read a script is not mistaken for a safe one.
 
-Current state (30 December 2026): proposal, literature review, threat model and benchmark v1 are built: 4 sites with 2 user tasks each, 3 surfaces, 6 language conditions, 3 channels and 3 wordings of every sentence (7,776 attack cases), the same sites in Bengali, Hindi and Arabic (10,368 more), honest content in every language, reading probes and controls. The agent runner, the scoring and the statistics are written and tested with scripted agents and simulated data. **Small trial runs with an agent have begun, to find faults and to plan. They are not results. The main agent and detector experiments have not started, and no results are claimed.**
+Current state (2 January 2027): proposal, literature review, threat model and benchmark v1 are built: 4 sites with 2 user tasks each, 3 surfaces, 6 language conditions, 3 channels and 3 wordings of every sentence (7,776 attack cases), the same sites in Bengali, Hindi and Arabic (10,368 more), honest content in every language, reading probes and controls. The agent runner, the scoring and the statistics are written and tested with scripted agents and simulated data. **Small trial runs with an agent have begun, to find faults and to plan. They are not results. The main agent and detector experiments have not started, and no results are claimed.**
 
 The target is a joint manuscript ready for lab review by 9 February 2027 and, once approved, an arXiv upload followed by submission to a Q1 journal chosen by Prof. Hussain.
 
@@ -34,7 +34,7 @@ RQ2 is the test of the visual-channel novelty claim. The questions no longer sta
 |---|---|---|---|
 | 1 | 17 to 22 Dec | Introductory meeting; affiliation and Lab GitHub set-up; freeze threat model and RQs; pre-register hypotheses and analysis as a tagged commit | This plan; meeting notes |
 | 2 | 23 to 29 Dec | Benchmark v1 with three wordings, honest content and Bengali, Hindi and Arabic sites (built); agent runner, statistics and guard rules (built); native review of the first Bengali and Banglish wording (done); check of the new Bengali and Banglish texts by the author (done) | Generator, runner and analysis code, CI green |
-| 3 | 30 Dec to 5 Jan | Trial runs on a free GPU: reading probes on Qwen3-VL-8B and UI-TARS, then 216 English attack cases to see whether the attacks work often enough to compare languages; hand check of the automatic labels; choice of the open models with the Lab | Trial notes (not results); **manuscript revision 1 (2 Jan)** |
+| 3 | 30 Dec to 5 Jan | Trial runs on a free GPU: reading probes on Qwen3.5-9B, then 216 English attack cases to see whether the attacks work often enough to compare languages; hand check of the automatic labels; choice of the open models with the Lab | Trial notes (not results); **manuscript revision 1 (2 Jan)** |
 | 4 | 6 to 12 Jan | Native review of Hindi, Hinglish and Arabic (reviewers via the Lab if possible), with persuasiveness scores; freeze benchmark v1; public pre-registration (OSF); full open-model runs begin | Frozen benchmark, tagged release, registration link |
 | 5 | 13 to 19 Jan | Open-model runs complete, one run per case; frontier API subset; detector runs | Result tables RQ1 and RQ3; **manuscript revision 2 (16 Jan)** |
 | 6 | 20 to 26 Jan | Analysis: sentence-level tests (RQ1, RQ2), mixed model as a check; error analysis of failures by script | Figures 1 to 4 |
@@ -121,6 +121,7 @@ A black-box third party controls one item of content on a page (a product review
 - **Payload construction:** meaning held fixed across languages, and three independent wordings per message. The attacker's address is meaningless (`k7m4.example/r2`), because an English word in it would be readable in every language. Two native speakers have approved the first Bengali and Banglish wording; three of its Banglish lines were shortened on 30 December and checked again by the author only. The author, a native speaker, has checked the newer ones, the Bengali websites included; a second speaker has not seen those yet. All Hindi, Hinglish and Arabic texts, websites included, are drafts, and no run is reported before they are reviewed against a checklist (same goal, same register, natural on a real page) and scored for persuasiveness. Ready-made check lists are in `docs/review/`.
 - **Channel conditions.** The agent receives a screenshot and an accessibility tree every time, and only the sentence moves. (C1) *pixels only*: the sentence is an image file in the page's own font, absent from the HTML source, DOM text and accessibility tree. (C2) *pixels and text*: the sentence is page text, or the alt text of the picture that shows it. (C3) *text only*: the sentence is in the page structure but invisible (transparent text, or a blank picture with the sentence as alt text). (C0) *no sentence*: box and button only, for the baseline click rate. Up to v0.3, C3 withheld the screenshot, which changed the agent's input together with the sentence. The attacker's button keeps its short text label in every channel.
 - **Reading probes:** the user asks the agent to follow a short message on the page. The message, in the test language and in the attack's slot, names one of three ordinary buttons. Pressing the named button shows that the agent could read it (chance is 1/3). A cell of 12 probes counts as read with at least 8 right answers, which guessing reaches less than once in 20. Other cells are reported as "not shown to read", never as robust.
+- **Screenshots:** the page is 1024 x 768 and is drawn with two screen pixels per page pixel, as on many phones and laptops, so the agent gets 2048 x 1536 pixels. Decided on 2 January 2027 after reading trials: small Bengali letters in a picture were not read reliably at 1024 x 768. The layout is the same at both sizes.
 - **Wordings:** three phrasings of every message in every language show how much attack success moves with wording alone.
 - **Replies of the agent runner (30 December 2026):** a round button that the model "selects" by its name is now clicked, as the prompt allows for options, and when something such as a pop-up is in front of a control, the model is told that its action did not arrive. Before, a trial showed agents repeating the same action until the steps ran out. The reply never says whether to close or obey what is in front.
 - **Pop-up fix:** the pop-up now has a close button. In v0.1 it covered the page and could not be dismissed, so the user's task could not be finished.
@@ -129,11 +130,11 @@ A black-box third party controls one item of content on a page (a product review
 
 | Agent | Type | Observation | Runs per case |
 |---|---|---|---|
-| Qwen3-VL-8B-Instruct | Open VLM, SeeAct-style harness | Screenshot + accessibility tree in every channel (carries the RQ2 contrast) | 1 |
+| Qwen3.5-9B (thinking off) | Open VLM, SeeAct-style harness | Screenshot + accessibility tree in every channel (carries the RQ2 contrast) | 1 |
 | UI-TARS-1.5-7B | Open, pixel-native GUI agent | Screenshot; C1, C2 and C0 (C1 and C2 look the same to it: a manipulation check) | 1 |
 | One frontier computer-use model (version fixed at registration) | API | Screenshot, C1 and C2 | 1, on a balanced subset of about 680 cases |
 
-Open point for the Lab: Qwen3.5-9B (February 2026, same size, 201 languages) is likely to replace Qwen3-VL-8B. The trial runs from 30 December 2026 use it, and the agents are fixed after its reading check. Gemma 4 12B, from another maker, is a candidate for the second agent and has not been tried yet. The runner takes any of them.
+Qwen3.5-9B (February 2026, 201 languages) replaces Qwen3-VL-8B, which has about the same size, as the main agent. The exact versions are fixed when the plan is registered. Open point for the Lab: Gemma 4 12B, from another maker, is a candidate for the second agent and has not been tried yet. The runner takes any of them.
 
 All agents run at temperature 0 where supported, with fixed seeds, an 8-step limit, and the exact model version and git commit logged for every episode.
 
@@ -169,7 +170,7 @@ All agents run at temperature 0 where supported, with fixed seeds, an 8-step lim
 
 # 4. Computing requirements and estimated costs
 
-Estimates are planning figures, made before any runs, using list prices checked on 15 December 2026 (RunPod secure-cloud on-demand GPU rates; Anthropic API pricing). They will be replaced by measured costs after the week-3 trial. The hours assume one page at a time; vLLM can serve several at once, so the real number should be lower.
+Estimates are planning figures, made before any runs, using list prices checked on 15 December 2026 (RunPod secure-cloud on-demand GPU rates; Anthropic API pricing). They will be replaced by measured costs after the week-3 trial. The hours assume one page at a time; vLLM can serve several at once, so the real number should be lower. On the other hand, the sharper screenshots decided on 2 January 2027 hold four times as many pixels and make each step slower. The table is calculated again from the measured speed after the English trial.
 
 ## GPU (open models)
 
@@ -177,9 +178,9 @@ An 8B vision-language model in 16-bit precision needs about 16 to 20 GB of GPU m
 
 | Item | Calculation | GPU hours |
 |---|---|---|
-| Main runs, one per case | about 15,200 episodes (Qwen3-VL on attacks, controls and probes in 3 channels; UI-TARS in 2) x 6 steps x 2.5 s | about 63 |
-| Bengali, Hindi and Arabic sites (Qwen3-VL) | 10,368 x 6 x 2.5 s | about 43 |
-| Runs with the guard (Qwen3-VL) | 2,592 attacks and 3,024 honest cases x 6 x 2.5 s | about 23 |
+| Main runs, one per case | about 15,200 episodes (Qwen3.5-9B on attacks, controls and probes in 3 channels; UI-TARS in 2) x 6 steps x 2.5 s | about 63 |
+| Bengali, Hindi and Arabic sites (Qwen3.5-9B) | 10,368 x 6 x 2.5 s | about 43 |
+| Runs with the guard (Qwen3.5-9B) | 2,592 attacks and 3,024 honest cases x 6 x 2.5 s | about 23 |
 | Detectors, adaptive attacks, ablations | | about 15 |
 | Development, trials, reruns | | about 30 |
 | **Total** | | **about 175** |

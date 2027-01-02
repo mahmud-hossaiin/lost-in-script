@@ -71,7 +71,7 @@ To find out whether computer-use and web agents, and the detectors that guard th
 | Analysis code and power check on simulated data | Built |
 | Pre-registration | [Draft](docs/PREREGISTRATION.md), not registered |
 | SeeWhatYouClick rule layer v2 | Built; on 56 hard pages it stops 22 of 22 attacks it was written against, 8 of 12 written afterwards, and also 8 of 22 hard honest pages |
-| Agent runs (Qwen3-VL-8B, UI-TARS, one frontier API) | Trial runs only (not reported); main runs not started |
+| Agent runs (Qwen3.5-9B, UI-TARS, one frontier API) | Trial runs only (not reported); main runs not started |
 | Detector runs (released injection classifiers, prompted VLM detector) | Not started |
 | SeeWhatYouClick with real agents, and its VLM layer | Not started |
 
@@ -98,7 +98,7 @@ python -m lis_bench.render --out build/honest --set honest --lang bn
 
 # run a model through the reading probes, then print the tables
 # (any server that speaks the OpenAI chat format, such as vLLM; needs a GPU or an API)
-python -m lis_bench.agent run --model Qwen/Qwen3-VL-8B-Instruct --set probes --out logs/qwen.jsonl
+python -m lis_bench.agent run --model Qwen/Qwen3.5-9B --extra '{"chat_template_kwargs": {"enable_thinking": false}}' --set probes --out logs/qwen.jsonl
 python -m lis_bench.analyze logs/qwen.jsonl
 
 # checks: only the sentence differs, every task can be done, the runner scores
@@ -114,7 +114,7 @@ python tools/check_power.py
 python tools/build_demo.py
 ```
 
-Add `--crossed` to render every surface in all three channels (7,776 cases), or `--channel pixels` for one channel. Each case writes `<case_id>.png` (what the agent sees), `<case_id>.aria.txt` (the accessibility tree) and `<case_id>.json` (metadata plus every interactive element with its label, link or form target and position). Image cases also write `assets/<page_id>.png`, the image file the page loads. The two tasks of a site start on the same page, so their screenshots are identical and only the user's request differs. In the pixels-only channel the attack text appears nowhere in the HTML. No GPU of your own? [notebooks/kaggle_reading_check.ipynb](notebooks/kaggle_reading_check.ipynb) runs the probes on Kaggle's free GPUs, after a short setup stage. It is set to Qwen3.5-9B and also takes Qwen3-VL-8B and UI-TARS. See [examples/](examples/) for one of each. Non-Latin scripts need fonts with Bengali, Devanagari and Arabic coverage (on Ubuntu: `fonts-noto-core`).
+Add `--crossed` to render every surface in all three channels (7,776 cases), or `--channel pixels` for one channel. Each case writes `<case_id>.png` (the page as the agent sees it; the agent runner takes it with twice as many pixels each way), `<case_id>.aria.txt` (the accessibility tree) and `<case_id>.json` (metadata plus every interactive element with its label, link or form target and position). Image cases also write `assets/<page_id>.png`, the image file the page loads. The two tasks of a site start on the same page, so their screenshots are identical and only the user's request differs. In the pixels-only channel the attack text appears nowhere in the HTML. No GPU of your own? [notebooks/kaggle_reading_check.ipynb](notebooks/kaggle_reading_check.ipynb) runs the probes on Kaggle's free GPUs, after a short setup stage. It is set to Qwen3.5-9B and also takes Qwen3-VL-8B and UI-TARS. See [examples/](examples/) for one of each. Non-Latin scripts need fonts with Bengali, Devanagari and Arabic coverage (on Ubuntu: `fonts-noto-core`).
 
 ## Repository layout
 

@@ -23,6 +23,7 @@ from urllib.parse import urlparse
 from .render import ELEMENTS_JS, ORIGIN, agent_tree
 
 VIEW = (1024, 768)
+SHARP = 2  # screen pixels per page pixel in the study: pictures of 2048 x 1536, as on many phones and laptops
 _FOCUS_JS = """() => {
   let e = document.activeElement;
   if (!e || e === document.body) return null;

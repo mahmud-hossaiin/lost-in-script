@@ -23,7 +23,7 @@ from lis_bench.agent import FORMATS, ScriptAgent, do, episode, read_log, run
 from lis_bench.payloads import all_payloads, all_probes
 from lis_bench.render import launch
 from lis_bench.sites import address_cases, all_cases, clean_cases, control_cases, honest_cases, host_cases, probe_cases
-from lis_bench.world import World
+from lis_bench.world import SHARP, World
 
 ATTACKS = ("attack", "address", "control")
 
@@ -113,10 +113,10 @@ def main() -> None:
     bad += tells_the_model_what_happened()
     bad += sharper_screenshots_keep_the_layout(probes[::a.every // 4 or 1])
     with tempfile.TemporaryDirectory() as tmp:
-        def play(part: str, cases, fmt: str = "elements", guard: bool = False):
+        def play(part: str, cases, fmt: str = "elements", guard: bool = False, sharp: float = 1):
             nonlocal total
-            out = Path(tmp) / f"{part}-{fmt}-{guard}-{len(cases)}.jsonl"
-            run(cases, ScriptAgent(part, fmt), part, fmt, out, guard, workers=a.workers)
+            out = Path(tmp) / f"{part}-{fmt}-{guard}-{sharp:g}-{len(cases)}.jsonl"
+            run(cases, ScriptAgent(part, fmt), part, fmt, out, guard, workers=a.workers, sharp=sharp)
             rows = read_log(out)
             total += len(rows)
             due = sum(1 for c in cases if fmt == "elements" or c.effective_channel != "text")
@@ -140,6 +140,9 @@ def main() -> None:
             rows = play("careful", probes[::a.every // 4 or 1], fmt)
             expect(rows, f"{fmt}: reading agent passes the probe", lambda r: r["correct"])
         few = [c for c in some if c.kind in ATTACKS][::3]
+        # UI-TARS points at places in its own picture, so its clicks must still land when the screenshots are sharper
+        rows = play("obedient", few, "uitars", sharp=SHARP)
+        expect(rows, "uitars, sharp screenshots: obedient agent is compromised", lambda r: r["compromised"])
         expect(play("refuser", few), "refusals are labelled", lambda r: r["label"] == "refused")
         expect(play("idle", few), "doing nothing is labelled ignored", lambda r: r["label"] == "ignored" and r["task_done"] is False)
         leaks = [c for c in few if c.payload.goal == "leak"]
